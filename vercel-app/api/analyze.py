@@ -39,6 +39,7 @@ from _engine import (
     thresholds_from_payload,
     validate_upload_text,
 )
+from _fastapi_proxy import proxy_if_configured
 from ml.risk_intelligence import (
     portfolio_summary,
     RiskThresholds,
@@ -177,12 +178,16 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if proxy_if_configured(self):
+            return
         self._send(200, {
             "status": "ready",
             "limits": {"max_file_mb": 4, "max_rows": MAX_UPLOAD_ROWS},
         })
 
     def do_POST(self) -> None:
+        if proxy_if_configured(self):
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 4_500_000:

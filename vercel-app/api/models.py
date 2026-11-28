@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlparse
 
 from _engine import EngineError, get_predictor, json_safe
 from api.score import model_identity
+from _fastapi_proxy import proxy_if_configured
 
 
 def models_payload(model_id: str | None = None) -> tuple[int, dict]:
@@ -34,6 +35,8 @@ def models_payload(model_id: str | None = None) -> tuple[int, dict]:
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
+        if proxy_if_configured(self):
+            return
         query = parse_qs(urlparse(self.path).query)
         model_id = query.get("id", [None])[0]
         try:

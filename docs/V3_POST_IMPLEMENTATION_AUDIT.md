@@ -1,5 +1,7 @@
 # C.R.A.M. V3 Post-Implementation Engineering Audit
 
+> **Historical V3 audit.** Its future-hosting recommendations predate the strict $0 V3.5 directive and are superseded. Do not use its Cloud Run/Render suggestions as approved deployment steps. The active V3.5 design is local-only; see `docs/V3_5_ZERO_COST_ARCHITECTURE.md`.
+
 **Audit date:** 2026-11-27
 **Scope:** working-tree V3 implementation, existing Vercel application, local FastAPI adapter, ML/runtime, tests, container and CI. This audit made local code and documentation fixes only. It did not commit, push, deploy, alter production settings, create infrastructure, or use credentials.
 

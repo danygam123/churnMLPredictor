@@ -7,6 +7,21 @@ import { expect, test } from "@playwright/test";
 
 const SAMPLE_NOTE = "Sample data";
 const COMPLETE_MARK = "Start a new customer";
+const LOCAL_PROFILE = {
+  "Account length": 128,
+  "International plan": "No",
+  "Voice mail plan": "Yes",
+  "Number vmail messages": 25,
+  "Total day minutes": 265.1,
+  "Total day calls": 110,
+  "Total eve minutes": 197.4,
+  "Total eve calls": 99,
+  "Total night minutes": 244.7,
+  "Total night calls": 91,
+  "Total intl minutes": 10,
+  "Total intl calls": 3,
+  "Customer service calls": 1,
+};
 
 function nav(page: import("@playwright/test").Page, name: string) {
   return page.locator(".nav-button", { hasText: name });
@@ -238,4 +253,60 @@ test("14 monitoring reports data quality, drift, and labeled performance", async
   await expect(page.getByText("Feature drift screen")).toBeVisible();
   await expect(page.getByText("Labeled performance")).toBeVisible();
   await expect(page.getByText(/rows with both churn outcomes present/)).toBeVisible();
+});
+
+// 15. Local mode traverses the Vercel handler proxy into authenticated FastAPI.
+test("15 local FastAPI proxy keeps credentials server-side and checks auth/batch", async ({ page }) => {
+  await page.goto("/");
+  const browserApiHeaders: Record<string, string>[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/score")) browserApiHeaders.push(request.headers());
+  });
+
+  const browserScore = await page.evaluate(async (profile) => {
+    const response = await fetch("/api/score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile }),
+    });
+    return { status: response.status, body: await response.json() };
+  }, LOCAL_PROFILE);
+  expect(browserScore.status).toBe(200);
+  expect(browserScore.body.score).toBeGreaterThanOrEqual(0);
+  expect(browserApiHeaders.some((headers) => "authorization" in headers)).toBe(false);
+
+  const health = await page.evaluate(async () => {
+    const response = await fetch("/api/health");
+    return { status: response.status, body: await response.json() };
+  });
+  expect(health.status).toBe(200);
+  expect(health.body.status).toBe("ready");
+
+  const invalid = await page.evaluate(async () => {
+    const response = await fetch("/api/score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile: { "private-customer-marker": "synthetic-private-marker" } }),
+    });
+    return { status: response.status, text: await response.text() };
+  });
+  expect(invalid.status).toBe(422);
+  expect(invalid.text).not.toContain("synthetic-private-marker");
+
+  const base = process.env.CRAM_E2E_FASTAPI_URL!;
+  const token = process.env.CRAM_API_TOKEN!;
+  const anonymous = await fetch(`${base}/predict/batch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ profiles: [LOCAL_PROFILE] }),
+  });
+  expect(anonymous.status).toBe(401);
+  const batch = await fetch(`${base}/predict/batch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ profiles: [LOCAL_PROFILE, { "Customer service calls": 4 }] }),
+  });
+  expect(batch.status).toBe(200);
+  const batchBody = await batch.json();
+  expect(batchBody.predictions).toHaveLength(2);
 });

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import csv
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
+from io import StringIO
 import sys
 import time
 from pathlib import Path
@@ -17,7 +19,6 @@ if str(APP_DIR) not in sys.path:
 from backend.main import app
 
 client = TestClient(app)
-SAMPLE_CSV = (APP_DIR / "public" / "sample_customers.csv").read_text(encoding="utf-8")
 PROFILE = {
     "Account length": 128,
     "International plan": "No",
@@ -33,6 +34,35 @@ PROFILE = {
     "Total intl calls": 3,
     "Customer service calls": 1,
 }
+
+
+def make_synthetic_csv(row_count: int = 80) -> str:
+    columns = ["Customer ID", *PROFILE.keys(), "Churn"]
+    output = StringIO()
+    writer = csv.DictWriter(output, fieldnames=columns, lineterminator="\n")
+    writer.writeheader()
+    for index in range(row_count):
+        row = dict(PROFILE)
+        row["Customer ID"] = "C-0666" if index == row_count - 1 else f"S-{index + 1:04d}"
+        row["Account length"] = 1 + ((index * 17) % 243)
+        row["International plan"] = "Yes" if index % 3 == 0 else "No"
+        row["Voice mail plan"] = "Yes" if index % 2 == 0 else "No"
+        row["Number vmail messages"] = (index * 7) % 51
+        row["Total day minutes"] = 20 + ((index * 17) % 330)
+        row["Total day calls"] = 30 + ((index * 11) % 120)
+        row["Total eve minutes"] = 20 + ((index * 13) % 350)
+        row["Total eve calls"] = 20 + ((index * 7) % 120)
+        row["Total night minutes"] = 20 + ((index * 19) % 380)
+        row["Total night calls"] = 20 + ((index * 5) % 120)
+        row["Total intl minutes"] = 1 + ((index * 3) % 20)
+        row["Total intl calls"] = 1 + ((index * 5) % 20)
+        row["Customer service calls"] = index % 10
+        row["Churn"] = "True" if index % 2 == 0 else "False"
+        writer.writerow(row)
+    return output.getvalue()
+
+
+SAMPLE_CSV = make_synthetic_csv()
 
 
 def test_health_checks_the_loaded_model():
@@ -226,3 +256,56 @@ def test_frontend_cors_is_limited_to_local_origins():
         },
     )
     assert denied.headers.get("access-control-allow-origin") is None
+
+
+def test_server_auth_protects_analysis_metrics_and_docs(monkeypatch):
+    monkeypatch.setenv("CRAM_REQUIRE_AUTH", "true")
+    monkeypatch.setenv("CRAM_API_TOKEN", "test-token")
+    assert client.get("/health").status_code == 200
+    assert client.post("/predict", json={"profile": PROFILE}).status_code == 401
+    assert client.post("/predict", json={"profile": PROFILE}, headers={"Authorization": b"Bearer \xff"}).status_code == 401
+    assert client.get("/metrics").status_code == 401
+
+    headers = {"Authorization": "Bearer test-token"}
+    assert client.post("/predict", json={"profile": PROFILE}, headers=headers).status_code == 200
+    assert client.post("/predict/batch", json={"profiles": [PROFILE]}, headers=headers).status_code == 200
+    assert client.get("/metrics", headers=headers).status_code == 200
+    assert client.get("/openapi.json").status_code == 401
+
+
+def test_server_auth_rejects_missing_and_invalid_proxy_tokens(monkeypatch):
+    monkeypatch.setenv("CRAM_REQUIRE_AUTH", "true")
+    monkeypatch.setenv("CRAM_API_TOKEN", "expected-local-token")
+    assert client.get("/health").status_code == 200
+    missing = client.post("/api/score", json={"profile": PROFILE})
+    invalid = client.post(
+        "/api/score",
+        json={"profile": PROFILE},
+        headers={"Authorization": "Bearer wrong-local-token"},
+    )
+    assert missing.status_code == invalid.status_code == 401
+    assert "wrong-local-token" not in invalid.text
+    assert client.post(
+        "/api/score",
+        json={"profile": PROFILE},
+        headers={"Authorization": "Bearer expected-local-token"},
+    ).status_code == 200
+
+
+def test_required_server_auth_fails_closed_without_a_configured_secret(monkeypatch):
+    monkeypatch.setenv("CRAM_REQUIRE_AUTH", "true")
+    monkeypatch.delenv("CRAM_API_TOKEN", raising=False)
+    response = client.post("/predict", json={"profile": PROFILE})
+    assert response.status_code == 503
+    assert client.get("/health").status_code == 503
+    assert "credential" not in response.text.lower()
+
+
+def test_per_process_rate_limiter_uses_a_rolling_minute():
+    from backend.main import RequestRateLimit
+
+    limiter = RequestRateLimit()
+    assert limiter.allow(2, now=0)
+    assert limiter.allow(2, now=10)
+    assert not limiter.allow(2, now=20)
+    assert limiter.allow(2, now=61)

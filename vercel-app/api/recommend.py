@@ -22,6 +22,7 @@ from _engine import (
     reconstruct_portfolio,
     thresholds_from_payload,
 )
+from _fastapi_proxy import proxy_if_configured
 from ml.recommendations import recommend_portfolio
 
 
@@ -60,9 +61,13 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if proxy_if_configured(self):
+            return
         self._send(200, {"status": "ready", "engine": "rule-based retention review suggestions"})
 
     def do_POST(self) -> None:
+        if proxy_if_configured(self):
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 4_500_000:

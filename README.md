@@ -75,8 +75,8 @@ cd vercel-app
 npm install
 npm run build
 npm run start          # Next.js on :3000
-# the Python endpoints run as Vercel functions in deployment; the full local
-# parity harness (Next + engine + proxy) is exercised by the Playwright suite:
+# The approved zero-cost full-stack check starts authenticated FastAPI,
+# server-side Vercel-handler proxy adapters, Next.js, and Playwright locally:
 npm run test:e2e
 ```
 
@@ -101,9 +101,11 @@ The independent post-implementation audit, verification results, performance
 investigation, and deployment plan are in
 [`docs/V3_POST_IMPLEMENTATION_AUDIT.md`](docs/V3_POST_IMPLEMENTATION_AUDIT.md).
 Vercel remains the production frontend and serverless API runtime. The new
-FastAPI service is currently a local adapter for development and tests; it has
-not been deployed to external infrastructure. The report records verification,
-performance measurements, and deployment prerequisites.
+FastAPI service is a local adapter for development and tests; it has not been
+deployed to external infrastructure. V3.5 uses a strict $0 local-only
+architecture. See
+[`docs/V3_5_ZERO_COST_ARCHITECTURE.md`](docs/V3_5_ZERO_COST_ARCHITECTURE.md)
+for the current design and explicit cloud-service deferrals.
 
 ## AI Analyst configuration
 

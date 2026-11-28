@@ -10,6 +10,7 @@ from typing import Any, Dict
 import pandas as pd
 
 from _engine import EngineError, get_predictor, json_safe
+from _fastapi_proxy import proxy_if_configured
 from ml.monitoring import build_monitoring_report
 from ml.preprocessing import INPUT_FEATURES, CustomerDataValidator
 from ml.risk_intelligence import RiskThresholds, classify_risk
@@ -53,9 +54,13 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if proxy_if_configured(self):
+            return
         self._send(200, {"status": "ready", "reference_rows": 80, "retains_uploaded_data": False})
 
     def do_POST(self) -> None:
+        if proxy_if_configured(self):
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 4_500_000:
