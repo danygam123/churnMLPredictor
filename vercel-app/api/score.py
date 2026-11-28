@@ -11,6 +11,8 @@ import json
 from http.server import BaseHTTPRequestHandler
 from typing import Any, Dict
 
+import pandas as pd
+
 from _engine import (
     BINARY_DECISION_THRESHOLD,
     EngineError,
@@ -19,6 +21,7 @@ from _engine import (
     thresholds_from_payload,
 )
 from ml.risk_intelligence import classify_risk
+from ml.preprocessing import INPUT_FEATURES
 
 
 def score_customer(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -39,10 +42,60 @@ def score_customer(payload: Dict[str, Any]) -> Dict[str, Any]:
             "high_threshold": thresholds.high_threshold,
         },
         "decisionThreshold": BINARY_DECISION_THRESHOLD,
+        "modelVersion": model_identity(predictor.model_path, predictor.metadata)["id"],
         "signals": [
             {"name": signal["feature"], "change": signal["score_delta_vs_typical"]}
             for signal in result.get("top_sensitivity_signals", [])
         ],
+    }
+
+
+def score_profiles(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Score a bounded list of profiles in one vectorized model call."""
+    profiles = payload.get("profiles")
+    if not isinstance(profiles, list) or not profiles:
+        raise EngineError("Provide at least one customer profile.")
+    if len(profiles) > 1000:
+        raise EngineError("Batch scoring accepts at most 1,000 customer profiles.")
+    if not all(isinstance(profile, dict) for profile in profiles):
+        raise EngineError("Every customer profile must be an object.")
+    predictor = get_predictor()
+    thresholds = thresholds_from_payload(payload, predictor)
+    frame = pd.DataFrame(profiles).reindex(columns=INPUT_FEATURES)
+    missing_by_row = [
+        [feature for feature in INPUT_FEATURES if feature not in profile or profile[feature] is None or (isinstance(profile[feature], str) and not profile[feature].strip())]
+        for profile in profiles
+    ]
+    validation = predictor.validator.validate(frame, remove_duplicates=False)
+    probabilities = predictor.model.predict_proba(validation.cleaned_df[INPUT_FEATURES])[:, 1]
+    return {
+        "predictions": [
+            {
+                "score": float(probability),
+                "label": "Likely to churn" if probability >= BINARY_DECISION_THRESHOLD else "Less likely to churn",
+                "estimatedFields": missing_by_row[index],
+                "riskBand": classify_risk([float(probability)], thresholds)[0],
+            }
+            for index, probability in enumerate(probabilities)
+        ],
+        "model_version": model_identity(predictor.model_path, predictor.metadata)["id"],
+        "decision_threshold": BINARY_DECISION_THRESHOLD,
+    }
+
+
+def model_identity(model_path, metadata: Dict[str, Any]) -> Dict[str, Any]:
+    """Return a content-addressed identifier for the served model artifact."""
+    import hashlib
+    from pathlib import Path
+
+    path = Path(model_path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    name = str(metadata.get("champion_model_name", "C.R.A.M. model"))
+    return {
+        "id": f"cram-{digest[:16]}",
+        "name": name,
+        "artifact_sha256": digest,
+        "path": path.name,
     }
 
 

@@ -13,6 +13,7 @@ import {
   Portfolio,
   filterRows,
   postJson,
+  apiFetch,
 } from "@/lib/portfolio";
 
 const MAX_CHAT_ENTRIES = 10;
@@ -44,7 +45,7 @@ export default function AnalystView({ portfolio, filters }: { portfolio: Portfol
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch("/api/analyst").then((response) => response.json()).then((body) => setProviderConfigured(Boolean(body?.provider?.configured))).catch(() => setProviderConfigured(false));
+    apiFetch("/api/analyst").then((response) => response.json()).then((body) => setProviderConfigured(Boolean(body?.provider?.configured))).catch(() => setProviderConfigured(false));
   }, []);
 
   useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }); }, [entries.length, stage]);

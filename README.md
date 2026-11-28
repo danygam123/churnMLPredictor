@@ -93,6 +93,18 @@ cd vercel-app && npm run test
 cd vercel-app && npm run test:e2e
 ```
 
+## C.R.A.M. V3 engineering
+
+The V3 architecture and local implementation report are in
+[`docs/V3_ENGINEERING_IMPLEMENTATION_REPORT.md`](docs/V3_ENGINEERING_IMPLEMENTATION_REPORT.md).
+The independent post-implementation audit, verification results, performance
+investigation, and deployment plan are in
+[`docs/V3_POST_IMPLEMENTATION_AUDIT.md`](docs/V3_POST_IMPLEMENTATION_AUDIT.md).
+Vercel remains the production frontend and serverless API runtime. The new
+FastAPI service is currently a local adapter for development and tests; it has
+not been deployed to external infrastructure. The report records verification,
+performance measurements, and deployment prerequisites.
+
 ## AI Analyst configuration
 
 The analyst runs in facts-only mode with no configuration. To enable

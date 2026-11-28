@@ -6,7 +6,8 @@ import path from "path";
 //   1. the Python endpoint servers (the real Vercel handler code),
 //   2. the built Next.js app,
 //   3. a small proxy so the browser sees one origin with /api/* routed to Python.
-const pythonReady = `${path.join("..", "venv", "Scripts", "python.exe")} tests/e2e/pyserver.py`;
+const python = process.env.PYTHON ?? (process.platform === "win32" ? path.join("..", "venv", "Scripts", "python.exe") : "python3");
+const pythonReady = `${JSON.stringify(python)} tests/e2e/pyserver.py`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -28,7 +29,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: "npm run build && npm run start",
+      command: "npm run start",
       port: 3000,
       reuseExistingServer: true,
       timeout: 240_000,

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
+from threading import Lock
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -53,6 +54,7 @@ PLAN_CATEGORIES: Dict[str, set] = {
 }
 
 _PREDICTOR: Optional[ChurnPredictor] = None
+_PREDICTOR_LOCK = Lock()
 
 
 class EngineError(Exception):
@@ -67,14 +69,16 @@ def get_predictor() -> ChurnPredictor:
     """Load the serving V2 champion model once per warm function instance."""
     global _PREDICTOR
     if _PREDICTOR is None:
-        try:
-            _PREDICTOR = ChurnPredictor()
-        except Exception as error:  # corrupted or missing protected artifact
-            raise EngineError(
-                "The churn model could not be loaded, so analysis is unavailable. "
-                "The model files may be missing or damaged; please contact the "
-                "application administrator."
-            ) from error
+        with _PREDICTOR_LOCK:
+            if _PREDICTOR is None:
+                try:
+                    _PREDICTOR = ChurnPredictor()
+                except Exception as error:  # corrupted or missing protected artifact
+                    raise EngineError(
+                        "The churn model could not be loaded, so analysis is unavailable. "
+                        "The model files may be missing or damaged; please contact the "
+                        "application administrator."
+                    ) from error
     return _PREDICTOR
 
 

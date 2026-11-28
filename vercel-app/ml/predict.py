@@ -123,7 +123,8 @@ class ChurnPredictor:
 
         # Calculate directional sensitivities vs typical customer profile
         if explain_sensitivities and self.medians:
-            signals = []
+            perturbed_profiles = []
+            signal_features = []
             for feat in self.input_features:
                 if feat in missing_fields:
                     continue
@@ -133,8 +134,20 @@ class ChurnPredictor:
                 # Perturb single feature to median
                 perturbed = dict(customer_profile)
                 perturbed[feat] = self.medians.get(feat, 0.0)
-                p_df = self.validator.validate(pd.DataFrame([perturbed]), remove_duplicates=False).cleaned_df
-                perturbed_prob = float(self.model.predict_proba(p_df)[0][1])
+                perturbed_profiles.append(perturbed)
+                signal_features.append((feat, val))
+
+            if perturbed_profiles:
+                perturbed_df = pd.DataFrame(perturbed_profiles)
+                cleaned_perturbations = self.validator.validate(
+                    perturbed_df, remove_duplicates=False
+                ).cleaned_df
+                perturbed_probabilities = self.model.predict_proba(cleaned_perturbations)[:, 1]
+            else:
+                perturbed_probabilities = []
+
+            signals = []
+            for (feat, val), perturbed_prob in zip(signal_features, perturbed_probabilities):
                 diff = churn_prob - perturbed_prob
                 signals.append({
                     "feature": feat,

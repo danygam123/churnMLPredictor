@@ -1,6 +1,14 @@
 .venv/
 __pycache__/
 data/raw/*.csv
+mlflow.db
+mlruns/
+mlartifacts/
+/benchmark-results.json
+/.playwright-browsers/
+.env
+.env.*
+!.env.example
 /Lib/
 pyvenv.cfg
 .pytest_cache/

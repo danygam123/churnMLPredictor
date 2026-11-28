@@ -22,6 +22,7 @@ from _engine import (
     json_safe,
     thresholds_from_payload,
 )
+from api.score import model_identity
 from ml.risk_intelligence import classify_risk
 
 
@@ -44,6 +45,7 @@ def explain_customer(payload: Dict[str, Any]) -> Dict[str, Any]:
     )
     result["risk_category"] = classify_risk([probability], thresholds)[0]
     result["decision_threshold_used"] = BINARY_DECISION_THRESHOLD
+    result["model_version"] = model_identity(predictor.model_path, predictor.metadata)["id"]
     return result
 
 

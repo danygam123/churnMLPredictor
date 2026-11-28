@@ -228,3 +228,14 @@ test("13 settings adjust bands and clear the session", async ({ page }) => {
   await expect(page.getByText("No dataset is loaded.")).toBeVisible();
   await expect(page.locator(".side-dataset-card")).toHaveCount(0);
 });
+
+// 14. V3 monitoring uses the real Python handler and reports data signals.
+test("14 monitoring reports data quality, drift, and labeled performance", async ({ page }) => {
+  await loadSample(page);
+  await nav(page, "Monitoring & quality").click();
+  await expect(page.getByText("Dataset and model signals")).toBeVisible();
+  await expect(page.locator(".metric-card", { hasText: "Missing inputs" })).toContainText("0", { timeout: 60_000 });
+  await expect(page.getByText("Feature drift screen")).toBeVisible();
+  await expect(page.getByText("Labeled performance")).toBeVisible();
+  await expect(page.getByText(/rows with both churn outcomes present/)).toBeVisible();
+});

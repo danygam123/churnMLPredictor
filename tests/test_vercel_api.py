@@ -119,6 +119,9 @@ def test_reband_mode_recomputes_bands_without_rescoring(analyzed):
     assert shifted["band_counts"]["High Risk"] > before_high
     assert shifted["prediction_threshold"] == 0.5
     assert shifted["summary"]["customers_analyzed"] == 80
+    assert any(row["section"] == "Portfolio summary" for row in shifted["analytics"])
+    assert any(row["section"] == "Risk bands" for row in shifted["analytics"])
+    assert any(row["section"].startswith("Group:") for row in shifted["analytics"])
 
 
 def test_reband_rejects_inverted_thresholds(analyzed):

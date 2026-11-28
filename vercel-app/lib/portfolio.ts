@@ -47,6 +47,36 @@ export type Portfolio = {
   thresholds: Thresholds;
   bandCounts: Record<string, number>;
   groupRates: Record<string, GroupRate[]>;
+  datasetFingerprint?: string;
+  modelVersion?: string;
+};
+
+export type MonitoringReport = {
+  portfolio_rows: number;
+  reference_rows: number;
+  reference_note: string;
+  data_quality: {
+    missing_cells: number;
+    invalid_cells: number;
+    duplicate_feature_rows: number;
+    missing_by_feature: Record<string, number>;
+    invalid_by_feature: Record<string, number>;
+  };
+  feature_drift: { feature: string; psi: number; status: "stable" | "watch" | "alert" }[];
+  drift_thresholds: { watch_psi: number; alert_psi: number };
+  prediction_distribution: {
+    mean_probability: number;
+    median_probability: number;
+    predicted_churners_at_50_percent: number;
+    risk_bands: Record<string, number>;
+    psi_vs_reference_sample: number | null;
+  };
+  labeled_performance: {
+    available: boolean;
+    labeled_rows: number;
+    metrics: Record<string, number | number[][]> | null;
+    note: string;
+  };
 };
 
 export const ALL_BANDS = ["High Risk", "Medium Risk", "Low Risk"];
@@ -376,8 +406,25 @@ export type AnalystAnswerPayload = {
 };
 
 export async function postJson<T>(url: string, body: unknown): Promise<T> {
-  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const payload = await response.json();
-  if (!response.ok) throw new Error((payload as { error?: string }).error || "The request could not be completed.");
+  const response = await apiFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error(response.ok ? "The service returned an invalid response." : "The request could not be completed.");
+  }
+  if (!response.ok) {
+    const message = payload && typeof payload === "object" && "error" in payload
+      ? (payload as { error?: unknown }).error
+      : undefined;
+    throw new Error(typeof message === "string" ? message : "The request could not be completed.");
+  }
   return payload as T;
+}
+
+/** Uses same-origin Vercel routes by default; local FastAPI is opt-in. */
+export function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  const configuredBase = process.env.NEXT_PUBLIC_CRAM_API_BASE_URL?.trim();
+  const base = configuredBase ? configuredBase.replace(/\/$/, "") : "";
+  return fetch(base ? `${base}${url}` : url, init);
 }

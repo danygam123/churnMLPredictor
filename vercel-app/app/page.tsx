@@ -15,6 +15,7 @@ import {
   ShapExplanation,
   Thresholds,
   applyBands,
+  apiFetch,
   csvCell,
   postJson,
   saveCsvText,
@@ -24,8 +25,9 @@ import CustomersView from "./views/CustomersView";
 import RetentionView from "./views/RetentionView";
 import SimulationView from "./views/SimulationView";
 import AnalystView from "./views/AnalystView";
+import MonitoringView from "./views/MonitoringView";
 
-type View = "Predict" | "Portfolio" | "Customers" | "Retention Strategies" | "Simulation Lab" | "AI Analyst" | "Model performance" | "Project info";
+type View = "Predict" | "Portfolio" | "Customers" | "Retention Strategies" | "Simulation Lab" | "AI Analyst" | "Monitoring & quality" | "Model performance" | "Project info";
 type Message = { role: "assistant" | "user"; text: string };
 type Prediction = { score: number; label: string; estimatedFields: string[]; riskBand: string; signals?: { name: string; change: number }[] };
 type Importance = { name: string; value: number }[];
@@ -37,6 +39,7 @@ const NAV: { name: View; icon: string }[] = [
   { name: "Retention Strategies", icon: "✚" },
   { name: "Simulation Lab", icon: "⇄" },
   { name: "AI Analyst", icon: "✦" },
+  { name: "Monitoring & quality", icon: "⌁" },
   { name: "Model performance", icon: "⌁" },
   { name: "Project info", icon: "ⓘ" },
 ];
@@ -120,7 +123,7 @@ function ScoreCard({ result, profile, thresholds }: { result: Prediction; profil
   return <div className="score-card">
     <div className="score-top"><div><div className="score-label" title="The model’s estimate of how likely this customer is to leave.">ESTIMATED CHURN SCORE</div><div className="score-number">{(result.score * 100).toFixed(1)}%</div></div>
       <span style={{ display: "flex", gap: 6 }}>
-        <span className="risk-pill low">{result.label}</span>
+        <span className={`risk-pill ${result.label === "Likely to churn" ? "high" : "low"}`}>{result.label}</span>
         <span className={`risk-pill ${BAND_CLASS[result.riskBand] ?? ""}`} style={{ background: `${BAND_COLORS[result.riskBand]}1f`, color: BAND_COLORS[result.riskBand] }} title="The risk band is a separate grouping of the score, adjustable in Project info.">{result.riskBand.replace(" Risk", "")} risk</span>
       </span></div>
     <div className="score-track"><span style={{ width: `${Math.max(1, result.score * 100)}%` }} /></div>
@@ -242,7 +245,7 @@ export default function Home() {
 
   const loadImportance = async () => {
     if (importance.length) return;
-    try { const response = await fetch("/api/predict?view=stats"); const body = await response.json(); if (response.ok) setImportance(body.importance || []); }
+    try { const response = await apiFetch("/api/predict?view=stats"); const body = await response.json(); if (response.ok) setImportance(body.importance || []); }
     catch { /* The evaluation page remains useful without this optional chart. */ }
   };
 
@@ -270,6 +273,8 @@ export default function Home() {
         thresholds: response.risk_thresholds as Thresholds,
         bandCounts: response.band_counts as Record<string, number>,
         groupRates: response.group_rates as Portfolio["groupRates"],
+        datasetFingerprint: String(response.dataset_fingerprint ?? ""),
+        modelVersion: String(response.model_version ?? ""),
       });
       setFilters(DEFAULT_FILTERS);
       setSimBaseline(null);
@@ -334,6 +339,7 @@ export default function Home() {
     "Retention Strategies": ["RETENTION REVIEW", "Who to review first", "Simple rule-based reminders, sorted by priority."],
     "Simulation Lab": ["WHAT-IF ANALYSIS", "Try hypothetical changes", "Change a few details and see how the score moves."],
     "AI Analyst": ["RESTRICTED ANALYTICS", "Ask your data", "Plain-language questions, answered with real numbers."],
+    "Monitoring & quality": ["DATA QUALITY & MONITORING", "Monitor this portfolio", "Review missing inputs, data distribution changes, and labeled outcomes."],
     "Model performance": ["MODEL TRANSPARENCY", "How the model performs", "Test results, sensitivity checks, and what the model learned."],
     "Project info": ["PROJECT NOTES", "About this research", "The data, the approach, the limits, and your session settings."],
   };
@@ -400,6 +406,7 @@ export default function Home() {
       {view === "Retention Strategies" && <RetentionView portfolio={portfolio} filters={filters} />}
       {view === "Simulation Lab" && <SimulationView portfolio={portfolio} baseline={simBaseline} onBaseline={setSimBaseline} />}
       {view === "AI Analyst" && <AnalystView portfolio={portfolio} filters={filters} />}
+      {view === "Monitoring & quality" && <MonitoringView portfolio={portfolio} />}
       {view === "Model performance" && <ModelView importance={importance} thresholds={thresholds} />}
       {view === "Project info" && <ProjectView portfolio={portfolio} thresholds={thresholds} onThresholds={changeThresholds} onClearSession={clearSession} onLoadSample={() => void loadSample()} uploadBusy={uploadBusy} uploadError={uploadError} onFile={(event) => void handleUpload(event)} />}
       </div>
@@ -557,7 +564,7 @@ function ProjectView({
 }) {
   const [providerConfigured, setProviderConfigured] = useState<boolean | null>(null);
   useEffect(() => {
-    fetch("/api/analyst").then((response) => response.json()).then((body) => setProviderConfigured(Boolean(body?.provider?.configured))).catch(() => setProviderConfigured(false));
+    apiFetch("/api/analyst").then((response) => response.json()).then((body) => setProviderConfigured(Boolean(body?.provider?.configured))).catch(() => setProviderConfigured(false));
   }, []);
   const [medium, setMedium] = useState(String(thresholds.medium_threshold));
   const [high, setHigh] = useState(String(thresholds.high_threshold));

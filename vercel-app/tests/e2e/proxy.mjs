@@ -11,6 +11,7 @@ const PY_PORTS = {
   "/api/simulate": 8604,
   "/api/analyst": 8605,
   "/api/predict": 8606,
+  "/api/monitor": 8607,
 };
 const NEXT_PORT = 3000;
 const LISTEN_PORT = 3100;

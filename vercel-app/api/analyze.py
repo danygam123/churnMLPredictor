@@ -21,6 +21,7 @@ session-adjustable classification.
 from __future__ import annotations
 
 import json
+import hashlib
 from http.server import BaseHTTPRequestHandler
 from typing import Any, Dict
 
@@ -43,6 +44,7 @@ from ml.risk_intelligence import (
     RiskThresholds,
     analyze_portfolio,
 )
+from api.score import model_identity
 
 
 def _band_counts(frame, thresholds: RiskThresholds) -> Dict[str, int]:
@@ -97,6 +99,13 @@ def analyze_csv(payload: Dict[str, Any]) -> Dict[str, Any]:
         },
         "band_counts": _band_counts(portfolio.customers, thresholds),
         "group_rates": group_rates(portfolio.customers),
+        "dataset_fingerprint": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "model_version": model_identity(predictor.model_path, predictor.metadata)["id"],
+        "dataset_metadata": {
+            "rows": int(len(frame)),
+            "columns": int(len(frame.columns)),
+            "label_column_present": bool(portfolio.label_column_present),
+        },
     }
     if len(portfolio.customers) > MAX_UPLOAD_ROWS:
         raise EngineError("The analyzed dataset exceeded the response limit.")
@@ -118,15 +127,36 @@ def reband_rows(payload: Dict[str, Any]) -> Dict[str, Any]:
             customers["Churn_Probability"].tolist(), thresholds
         )
     summary = portfolio_summary(customers)
+    counts = _band_counts(customers, thresholds)
+    rates = group_rates(customers)
+    analytics = [
+        {"section": "Portfolio summary", "metric": key, "value": value}
+        for key, value in summary.items()
+    ]
+    analytics.extend(
+        {"section": "Risk bands", "metric": label, "value": count}
+        for label, count in counts.items()
+    )
+    for column, groups in rates.items():
+        analytics.extend(
+            {
+                "section": f"Group: {column}",
+                "metric": group["group"],
+                "value": group["rate"],
+                "customers": group["customers"],
+            }
+            for group in groups
+        )
     return {
         "summary": summary,
+        "analytics": analytics,
         "prediction_threshold": BINARY_DECISION_THRESHOLD,
         "risk_thresholds": {
             "medium_threshold": thresholds.medium_threshold,
             "high_threshold": thresholds.high_threshold,
         },
-        "band_counts": _band_counts(customers, thresholds),
-        "group_rates": group_rates(customers),
+        "band_counts": counts,
+        "group_rates": rates,
     }
 
 

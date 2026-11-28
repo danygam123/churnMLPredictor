@@ -1,0 +1,123 @@
+{
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.6",
+    "fastapi": "0.165.0",
+    "numpy": "2.5.0",
+    "pandas": "3.0.3",
+    "scikit_learn": "1.9.0",
+    "model_id": "cram-cee7b8ca54ed7074",
+    "measurement": "in-process ASGI calls without tracing for latency; a separate request is traced for memory; excludes network, container startup, and Vercel cold starts"
+  },
+  "individual_prediction_before_optimization": {
+    "samples": 20,
+    "mean_ms": 255.095,
+    "p50_ms": 254.25,
+    "p95_ms": 262.717,
+    "errors": 0,
+    "memory_probe_errors": 0,
+    "python_tracemalloc_peak_mib": 0.463
+  },
+  "individual_prediction_after_optimization": {
+    "samples": 20,
+    "mean_ms": 39.289,
+    "p50_ms": 39.208,
+    "p95_ms": 39.942,
+    "errors": 0,
+    "memory_probe_errors": 0,
+    "python_tracemalloc_peak_mib": 0.259
+  },
+  "individual_prediction": {
+    "samples": 20,
+    "mean_ms": 39.289,
+    "p50_ms": 39.208,
+    "p95_ms": 39.942,
+    "errors": 0,
+    "memory_probe_errors": 0,
+    "python_tracemalloc_peak_mib": 0.259
+  },
+  "individual_prediction_stage_breakdown": {
+    "fresh_predictor_initialization": {
+      "samples": 5,
+      "mean_ms": 11.281,
+      "p50_ms": 12.01,
+      "p95_ms": 12.185
+    },
+    "input_validation_only": {
+      "samples": 20,
+      "mean_ms": 7.209,
+      "p50_ms": 7.219,
+      "p95_ms": 7.529
+    },
+    "single_model_predict_proba_only": {
+      "samples": 20,
+      "mean_ms": 8.252,
+      "p50_ms": 8.192,
+      "p95_ms": 8.565
+    },
+    "predict_single_without_sensitivities": {
+      "samples": 20,
+      "mean_ms": 18.185,
+      "p50_ms": 18.16,
+      "p95_ms": 18.819
+    },
+    "predict_single_with_sensitivities": {
+      "samples": 20,
+      "mean_ms": 35.933,
+      "p50_ms": 35.984,
+      "p95_ms": 36.598
+    },
+    "model_fingerprint_only": {
+      "samples": 20,
+      "mean_ms": 0.21,
+      "p50_ms": 0.203,
+      "p95_ms": 0.229
+    }
+  },
+  "batch_prediction_80": {
+    "samples": 20,
+    "mean_ms": 24.851,
+    "p50_ms": 24.578,
+    "p95_ms": 27.303,
+    "errors": 0,
+    "memory_probe_errors": 0,
+    "python_tracemalloc_peak_mib": 0.502
+  },
+  "batch_prediction_1000": {
+    "samples": 5,
+    "mean_ms": 45.384,
+    "p50_ms": 45.215,
+    "p95_ms": 46.173,
+    "errors": 0,
+    "memory_probe_errors": 0,
+    "python_tracemalloc_peak_mib": 3.516
+  },
+  "concurrent_predictions_8_before_optimization": {
+    "samples": 8,
+    "mean_ms": 2749.379,
+    "p50_ms": 2746.059,
+    "p95_ms": 2764.389,
+    "requests": 8,
+    "error_rate": 0.0,
+    "throughput_requests_per_second": 2.889
+  },
+  "concurrent_predictions_8_after_optimization": {
+    "samples": 8,
+    "mean_ms": 374.353,
+    "p50_ms": 373.19,
+    "p95_ms": 381.468,
+    "requests": 8,
+    "error_rate": 0.0,
+    "throughput_requests_per_second": 20.895
+  },
+  "concurrent_predictions_8": {
+    "samples": 8,
+    "mean_ms": 374.353,
+    "p50_ms": 373.19,
+    "p95_ms": 381.468,
+    "requests": 8,
+    "error_rate": 0.0,
+    "throughput_requests_per_second": 20.895
+  },
+  "memory_note": "tracemalloc runs separately from latency samples, records Python-managed allocations, and does not include all NumPy/native model memory."
+}

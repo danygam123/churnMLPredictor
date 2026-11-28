@@ -1,0 +1,84 @@
+{
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.6",
+    "fastapi": "0.165.0",
+    "numpy": "2.5.0",
+    "pandas": "3.0.3",
+    "scikit_learn": "1.9.0",
+    "model_id": "cram-cee7b8ca54ed7074",
+    "measurement": "in-process ASGI calls; excludes network, container startup, and Vercel cold starts"
+  },
+  "individual_prediction": {
+    "samples": 20,
+    "mean_ms": 725.098,
+    "p50_ms": 717.41,
+    "p95_ms": 776.27,
+    "errors": 0,
+    "python_tracemalloc_peak_mib": 0.797
+  },
+  "individual_prediction_stage_breakdown": {
+    "fresh_predictor_initialization": {
+      "samples": 5,
+      "mean_ms": 11.551,
+      "p50_ms": 11.443,
+      "p95_ms": 12.368
+    },
+    "input_validation_only": {
+      "samples": 20,
+      "mean_ms": 7.835,
+      "p50_ms": 7.611,
+      "p95_ms": 8.603
+    },
+    "single_model_predict_proba_only": {
+      "samples": 20,
+      "mean_ms": 8.718,
+      "p50_ms": 8.639,
+      "p95_ms": 8.998
+    },
+    "predict_single_without_sensitivities": {
+      "samples": 20,
+      "mean_ms": 19.163,
+      "p50_ms": 18.961,
+      "p95_ms": 20.773
+    },
+    "predict_single_with_sensitivities": {
+      "samples": 20,
+      "mean_ms": 270.357,
+      "p50_ms": 267.582,
+      "p95_ms": 273.619
+    },
+    "model_fingerprint_only": {
+      "samples": 20,
+      "mean_ms": 0.221,
+      "p50_ms": 0.217,
+      "p95_ms": 0.251
+    }
+  },
+  "batch_prediction_80": {
+    "samples": 20,
+    "mean_ms": 68.735,
+    "p50_ms": 68.408,
+    "p95_ms": 70.727,
+    "errors": 0,
+    "python_tracemalloc_peak_mib": 0.919
+  },
+  "batch_prediction_1000": {
+    "samples": 5,
+    "mean_ms": 177.108,
+    "p50_ms": 176.569,
+    "p95_ms": 180.204,
+    "errors": 0,
+    "python_tracemalloc_peak_mib": 4.574
+  },
+  "concurrent_predictions_8": {
+    "samples": 8,
+    "mean_ms": 2789.555,
+    "p50_ms": 2796.41,
+    "p95_ms": 2809.007,
+    "requests": 8,
+    "error_rate": 0.0,
+    "throughput_requests_per_second": 2.845
+  },
+  "memory_note": "tracemalloc records Python-managed allocations and does not include all NumPy/native model memory."
+}

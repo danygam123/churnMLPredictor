@@ -334,6 +334,7 @@ def generate_markdown_report(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--save-root", action="store_true", help="Also save artifacts directly into root directory for backwards compatibility.")
+    parser.add_argument("--log-mlflow", action="store_true", help="Log and register this run as a candidate in local or configured MLflow.")
     args = parser.parse_args()
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
@@ -478,6 +479,23 @@ def main() -> None:
     metadata_path = MODELS_DIR / "model_metadata.json"
     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     logger.info(f"Saved metadata to {metadata_path}")
+
+    if args.log_mlflow:
+        from ml.experiment_tracking import log_training_run
+
+        tracking = log_training_run(
+            model=full_champion,
+            metadata=metadata,
+            benchmark_results=benchmark_results,
+            repository_root=REPO_ROOT,
+        )
+        metadata["mlflow"] = {
+            "run_id": tracking["run_id"],
+            "registered_version": tracking["registered_version"],
+            "promotion": "manual; candidate is not automatically deployed",
+        }
+        metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+        logger.info("Registered model candidate in MLflow run %s", tracking["run_id"])
 
 
 if __name__ == "__main__":
