@@ -23,7 +23,7 @@
 
 ## Confirmed branch and CI evidence
 
-- GitHub's branch record now points v2-final-development at closeout commit d1d24be. It is five commits ahead of origin/main and zero behind. The shared untracked infra directory is preserved and excluded from this work.
+- The code closeout is commit d1d24be; documentation-only follow-up a811be6 records the exact CI and Preview results. The branch includes both on top of its prior V3.5 commits. The shared untracked infra directory is preserved and excluded from this work.
 - A local git fetch could not write .git/FETCH_HEAD in the restricted sandbox; public GitHub branch records confirmed main and v2-final-development heads directly.
 - GitHub Actions run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) passed the Python, frontend, backend/container, local-MLflow, and browser-integration jobs on source commit 039db38.
 - GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on d1d24be. Vercel reports that Preview deployment complete.
