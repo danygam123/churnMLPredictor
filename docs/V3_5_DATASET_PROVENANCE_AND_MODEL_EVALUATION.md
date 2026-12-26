@@ -21,6 +21,16 @@ Before training, obtain an accessible license or written permission from the rig
 
 References: [Kaggle dataset page](https://www.kaggle.com/datasets/becksddf/churn-in-telecoms-dataset), [published lineage discussion](https://www.mdpi.com/2076-3417/11/11/4742), [official KDD Cup data](https://kdd.org/kdd-cup/view/kdd-cup-2009/Data) and [competition rules](https://kdd.org/kdd-cup/view/kdd-cup-2009/Rules), [book companion description](https://www.oreilly.com/library/view/machine-learning-with/9781789345070/e677b162-b0b4-489e-b508-88e1c31fce19.xhtml).
 
+### Direct license check and alternative dataset review (2026-12-26)
+
+The public Kaggle metadata API for the exact `becksddf/churn-in-telecoms-dataset` source reports `licenseName: Unknown` and a last update of 2017-09-25. The Kaggle page does not expose a readable license statement in the available page response. The companion book page identifies the `churn-bigml-80.csv` and `churn-bigml-20.csv` files, but does not grant dataset or model-use rights. Public availability and research citations do not establish permission.
+
+One legally licensed telecom-churn dataset was identified: [UCI Iranian Churn](https://archive.ics.uci.edu/dataset/563/iranian+churn+dataset), licensed CC BY 4.0 with attribution. UCI describes 3,150 rows and 13 feature columns. Its features (call failures, SMS frequency, complaints, tariff plan, subscription length, and related fields) do not match C.R.A.M.'s existing 13 inputs (daily/evening/night/international calling and plan fields). It is not a drop-in retraining dataset and cannot serve as a like-for-like champion comparison without changing feature definitions and the product input schema. That work is outside the V3.5 preservation scope.
+
+The current data-rights gate therefore remains **BLOCKED** for a V3.5 candidate retrain. No data were downloaded during this review, no training was run, and the production champion was not changed. If the original Orange/BigML usage rights cannot be established, the UCI dataset is a possible input to a separately scoped model/schema revision.
+
+Additional reference: [Kaggle metadata for the exact source](https://www.kaggle.com/api/v1/datasets/view/becksddf/churn-in-telecoms-dataset) and [UCI dataset license and feature definitions](https://archive.ics.uci.edu/dataset/563/iranian+churn+dataset).
+
 ## Reproducible evaluation gate
 
 After rights approval:

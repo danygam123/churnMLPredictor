@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "next": "^16.4.6",
-    "papaparse": "^5.5.3",
+    "papaparse": "^5.7.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
