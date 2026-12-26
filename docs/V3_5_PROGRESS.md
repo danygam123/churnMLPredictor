@@ -16,16 +16,18 @@
 | Local MLflow | **Verified** | Synthetic tracking, artifact, registry, and alias checks pass. Hosted MLflow is optional and not a release blocker. No hosted service was provisioned. |
 | Dataset provenance and integrity | **Verified locally; rights blocked** | Recorded hashes, schema, counts, missingness, duplicates, target balance, and feature definitions pass. Kaggle reports Unknown; exact upstream identity and use rights remain unresolved. |
 | Retraining and derived-model uploads | **Blocked** | Both training entry points are guarded. The existing production champion and metadata remain unchanged. |
-| Docker verification | **Passed in CI** | Exact-source CI run 52001452126 passed the backend/container job. Docker is unavailable locally. |
-| Playwright teardown | **Passed** | The prior Windows suite passed 15/15 with clean process shutdown; current-source regression is pending after this closeout edit. |
-| Preview and PR | **In progress** | Vercel status is successful on the previously pushed branch head. The latest exact Preview route smoke still needs an authorized Vercel access path; no PR is open. |
+| Docker verification | **Passed in CI** | Exact closeout CI run 52007727961 passed the backend/container job. Docker is unavailable locally. |
+| Playwright teardown | **Passed in exact-source CI** | Run 52007727961 passed browser integration; previous Windows run passed 15/15 with clean process shutdown. |
+| Preview and PR | **In progress** | Exact Preview deployment completed, but Vercel Deployment Protection returned its login page/401 to anonymous API checks. No PR is open. |
 | Security findings | **Mostly remediated; two local advisories remain** | Vercel runtime manifests and npm audit are clear. LightGBM moved to an optional local benchmark requirements file; Pillow is still required transitively by local Matplotlib. Both advisories have no listed fix. |
 
 ## Confirmed branch and CI evidence
 
-- At the last fetch before these closeout edits, v2-final-development was four commits ahead of origin/main and zero behind. The shared untracked infra directory is preserved and excluded from this work.
+- GitHub's branch record now points v2-final-development at closeout commit d1d24be. It is five commits ahead of origin/main and zero behind. The shared untracked infra directory is preserved and excluded from this work.
+- A local git fetch could not write .git/FETCH_HEAD in the restricted sandbox; public GitHub branch records confirmed main and v2-final-development heads directly.
 - GitHub Actions run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) passed the Python, frontend, backend/container, local-MLflow, and browser-integration jobs on source commit 039db38.
-- The Vercel status for that source commit reports deployment completion. The prior V3.5 Update 2 Preview served its page with HTTP 200; its API smoke requests returned 401 Protected deployment. That result does not verify the latest branch Preview's API functions.
+- GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on d1d24be. Vercel reports that Preview deployment complete.
+- On the exact Preview, GET / returned a Vercel login page with HTTP 200; GET /api/health and /api/models returned the Vercel login HTML instead of JSON; synthetic POST /api/score returned 401. No function-level behavior is verified without an authorized Vercel session.
 - No PR was open at the last GitHub API check. No merge to main or production promotion has occurred.
 
 ## Current local closeout results
@@ -34,7 +36,7 @@
 - Dataset verifier passed. Both the legacy download/training command and V2 training CLI were confirmed blocked before data download, training, or artifact writes.
 - Local MLflow synthetic verification passed and cleaned up its temporary store. `pip check`, source compilation, npm audit (zero findings), and `git diff --check` passed.
 - `pip-audit --local` reports the unresolved Pillow 13.0.0 advisory. The optional LightGBM manifest scan reports its unresolved CVE-2026-92786 advisory. A full root requirements scan waited on the external advisory service and was stopped; the test report records this limitation.
-- Current local Playwright was not rerun after these closeout edits. The previous local run passed 15/15, and source commit 039db38 passed the browser CI job. Exact final-commit CI remains required.
+- Current local Playwright was not rerun after these closeout edits. The previous local run passed 15/15 and exact closeout CI passed browser integration on d1d24be.
 
 ## Dataset rights and integrity
 
@@ -44,10 +46,10 @@ The local verifier passed with the recorded SHA-256 hashes and found 3,333 rows,
 
 ## Current sequence
 
-1. Finish exact-source browser/CI checks and record the final result and warnings in V3_5_TEST_REPORT.md.
+1. Complete function-level Preview checks through an authorized Vercel access path, or keep the deployment-protection blocker explicit.
 2. Review the complete branch diff and confirm the champion artifacts and untracked infra directory remain untouched.
-3. Push the closeout commit to v2-final-development and confirm exact-source CI and Vercel status.
-4. Inspect the exact Preview. If Deployment Protection blocks function checks, record the blocker and use only an authorized Vercel account path.
+3. The closeout commit is pushed and its five CI jobs passed. No Production deployment occurred.
+4. The exact Preview is Deployment Protection-gated; record the blocker unless authorized access is available.
 5. Prepare a pull request from v2-final-development to main. The PR remains unmerged; production promotion is a separate approval.
 
 ## Cost and scope decisions

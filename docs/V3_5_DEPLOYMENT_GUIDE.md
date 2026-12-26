@@ -18,7 +18,7 @@ For the latest Preview associated with the release branch:
 4. If Vercel Deployment Protection returns 401, use the account's authorized Vercel access path. Do not add a bypass token to source, browser-visible configuration, or CI.
 5. Record the exact URL, commit, route results, and any remaining access blocker in the release handoff.
 
-The earlier V3.5 Update 2 Preview served its page with HTTP 200, while API routes returned 401 Protected deployment. A successful Vercel status alone does not prove function-level behavior.
+The closeout Preview for commit d1d24be is Deployment Protection-gated. Anonymous GET / returned Vercel's Login page with HTTP 200; GET /api/health and /api/models returned login HTML instead of API JSON; a synthetic POST /api/score returned HTTP 401. A successful Vercel status alone does not prove function-level behavior. Run protected function checks only through an authorized Vercel access path.
 
 ## Local setup and checks
 

@@ -121,8 +121,8 @@ metadata, and aggregate computed facts — never raw rows or identifiers.
 ## Dataset provenance and training gate
 
 The local training CSVs have recorded SHA-256 hashes and are checked by
-`scripts/verify_dataset_provenance.py`. Run that read-only check from the
-repository root with:
+`scripts/verify_dataset_provenance.py`. Activate the project's Python
+environment, then run that read-only check from the repository root with:
 
 ```powershell
 python scripts/verify_dataset_provenance.py

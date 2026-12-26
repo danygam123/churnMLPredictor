@@ -54,7 +54,7 @@ After rights approval:
 1. Preserve the current champion artifact and metadata as the fixed comparator.
 2. Record source URL/version, license, download timestamp, raw SHA-256, schema, target definition, class balance, missingness, duplicates, and any transformations.
 3. Use a fixed, stratified train/validation/test split with a recorded seed. Fit all preprocessing only on training data; avoid leakage across related customer records.
-4. Train through the repository's documented workflow and log environment/dependency versions, code revision, data fingerprint, parameters, and metrics to the private MLflow service.
+4. Train through the reviewed repository workflow and log environment/dependency versions, code revision, data fingerprint, parameters, and metrics to local MLflow. Hosted MLflow is optional and must meet the $0/no-payment-method and authorized-account constraints before use.
 5. Compare on the same untouched test set: PR-AUC, ROC-AUC, churn precision/recall/F1, confusion matrix, calibration, subgroup behavior where support is adequate, and operational threshold behavior. Include uncertainty and class prevalence.
 6. Review false-positive and false-negative examples and prediction distribution. Do not promote based on accuracy alone.
 7. Promote only after a documented review finds material improvement without unacceptable regressions. The MLflow alias is not a production deployment; update the bundled artifact through code review and verify rollback.

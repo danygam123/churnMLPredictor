@@ -34,11 +34,11 @@ Both model-training entry points are now guarded. The legacy root download flag 
 
 The current Windows worktree passed root Python (140), FastAPI backend (24), Vitest (26), TypeScript, Next build, dataset verification, compile, local MLflow, npm audit, and pip check. The Python suites produced 5,562 and 330 warnings respectively, mostly dependency/runtime deprecations. Details and scope limits are in [V3_5_TEST_REPORT.md](V3_5_TEST_REPORT.md).
 
-GitHub Actions run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) passed all five jobs on source commit 039db38. The run predates the current closeout edits; exact final-commit CI is still required. The earlier Windows Playwright run passed 15/15, but the current closeout edits were not followed by another local browser run.
+GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on closeout commit d1d24be: Python, frontend, backend/container, local MLflow, and browser integration. The earlier Windows Playwright run passed 15/15; the current closeout edits were not followed by another local browser run, but exact-source browser CI passed.
 
 ## Vercel Preview and production
 
-The GitHub Vercel status for 039db38 reported deployment completion. The earlier documented Preview page returned 200 while anonymous synthetic API requests returned 401 Protected deployment. Function-level Preview behavior for the exact current release commit still needs an authorized access path. Existing production synthetic smoke results were successful before this closeout edit. No Production settings, traffic, or model files changed.
+The GitHub Vercel status for d1d24be reports deployment completion. On the exact Preview, GET / returned Vercel's Login page with HTTP 200; GET /api/health and /api/models returned the same login HTML instead of API JSON; synthetic POST /api/score returned HTTP 401. Deployment Protection prevented function-level validation. Existing production synthetic smoke results were successful before this closeout edit. No Production settings, traffic, or model files changed.
 
 ## Release boundary
 

@@ -2,7 +2,7 @@
 
 **Status:** release candidate prepared on v2-final-development; not merged or promoted to Production.
 
-**Current source baseline:** 039db38. Closeout source/docs are in the current worktree and need an exact-commit CI rerun after commit and push.
+**Closeout commit:** d1d24be4df9a3de709cfc862abb025cf3093a7e6 on v2-final-development.
 
 ## Production architecture and cost
 
@@ -18,11 +18,11 @@ Full evidence and the limitations are in [V3_5_DATASET_PROVENANCE_AND_MODEL_EVAL
 
 The current worktree passed Python 140, FastAPI backend 24, Vitest 26, TypeScript, Next production build, dataset verification, local MLflow, compile, npm audit, and pip check. Details, warnings, and the advisory-service scan limitation are in [V3_5_TEST_REPORT.md](V3_5_TEST_REPORT.md).
 
-GitHub Actions run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) passed all five jobs on baseline source 039db38. It predates the current closeout edits. LightGBM 4.7.0 is separated into an optional local benchmark manifest because its advisory has no listed fix. Pillow 13.0.0 remains a local Matplotlib dependency and has a no-fix advisory. Neither is in Vercel runtime requirements.
+GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on d1d24be: Python, frontend, backend/container, local MLflow, and browser integration. LightGBM 4.7.0 is separated into an optional local benchmark manifest because its advisory has no listed fix. Pillow 13.0.0 remains a local Matplotlib dependency and has a no-fix advisory. Neither is in Vercel runtime requirements.
 
 ## Preview and branch review
 
-Vercel reports deployment completion for baseline source 039db38. The previously documented Preview page loaded, while anonymous synthetic API requests returned 401 Protected deployment. The exact final commit Preview still needs function-level checks through an authorized Vercel access path. A status check alone is not sufficient.
+Vercel reports deployment completion for d1d24be. Anonymous GET / returned Vercel's Login page with HTTP 200. GET /api/health and /api/models returned Vercel Login HTML instead of API JSON, and a synthetic POST /api/score returned 401. Deployment Protection prevents function-level validation without an authorized Vercel access path. A status check alone is not sufficient.
 
 At the last GitHub API check, no pull request was open. The branch is prepared for a PR from v2-final-development to main after exact-commit CI and Preview review. Do not merge or promote to Production without explicit approval.
 

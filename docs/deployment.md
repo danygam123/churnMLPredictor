@@ -10,7 +10,7 @@ The FastAPI app is a local and CI integration adapter. It is not deployed as a s
 
 The release branch is v2-final-development; main is the Production branch. GitHub Actions validates the code and container but does not deploy. Vercel Git integration creates Preview deployments for branch changes.
 
-The GitHub Vercel status for the previously pushed branch revision reported Deployment has completed. The earlier Update 2 Preview returned HTTP 200 for the page, but API requests returned 401 Protected deployment. A successful Vercel status is not a function-level smoke test. For exact Preview checks, use [V3_5_DEPLOYMENT_GUIDE.md](V3_5_DEPLOYMENT_GUIDE.md) and synthetic input only. Do not merge or promote without explicit approval.
+The GitHub Vercel status for closeout commit d1d24be reports Deployment has completed. Anonymous GET / returned Vercel's Login page with HTTP 200; GET /api/health and /api/models returned login HTML instead of API JSON; synthetic POST /api/score returned 401. A successful Vercel status is not a function-level smoke test. For further Preview checks, use [V3_5_DEPLOYMENT_GUIDE.md](V3_5_DEPLOYMENT_GUIDE.md) and synthetic input only. Do not merge or promote without explicit approval.
 
 ## Local integration and verification
 

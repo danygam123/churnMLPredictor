@@ -1,7 +1,7 @@
 # C.R.A.M. V3.5 Test Report
 
 - **Date:** 2026-12-26 UTC
-- **Source baseline:** closeout changes were made over v2-final-development source commit 039db38.
+- **Closeout commit:** d1d24be4df9a3de709cfc862abb025cf3093a7e6 on v2-final-development.
 - **Environment:** Windows; Python 3.14.6 / pytest 9.2.0; Node.js 22.17.0 / npm 10.9.2; Next.js 16.4.6; Playwright 1.65.1.
 
 ## Current local worktree checks
@@ -19,19 +19,17 @@
 | Python compilation | **PASS** | Root trainer, dataset verifier, and V2 trainer compile. |
 | Dependency consistency | **PASS** | pip check found no broken requirements. |
 | npm audit | **PASS** | Zero known vulnerabilities. |
-| Python advisory findings | **OPEN — two no-fix advisories in local-only dependencies** | pip-audit --local reports [Pillow 13.0.0 / CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). The optional requirements-training-lightgbm.txt scan reports [LightGBM 4.7.0 / CVE-2026-92786](https://github.com/advisories/GHSA-fhjh-xqqj-cjf5) with no fix listed. The LightGBM package was removed from the local environment and default requirements; Pillow remains required transitively by local Matplotlib. Neither is in the Vercel runtime manifest. |
+| Python advisory findings | **OPEN — two no-fix advisories in local-only dependencies** | pip-audit --local reports [Pillow 13.0.0 / CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). The optional requirements-training-lightgbm.txt scan reports [LightGBM 4.7.0 / CVE-2026-92786](https://github.com/advisories/GHSA-fhjh-xqqj-cjf5) with no fix listed. LightGBM was removed from the local environment and default requirements; Pillow remains required transitively by local Matplotlib. Neither is in the Vercel runtime manifest. |
 | Docker local build | **UNAVAILABLE** | Docker is not installed on this workstation. |
 | Git diff whitespace check | **PASS** | git diff --check; only Git line-ending normalization notices were printed. |
 
-## Existing CI and browser evidence
+## Exact-commit CI
 
-GitHub Actions run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) completed all five jobs successfully on source commit 039db38: Python, frontend, backend/container, local MLflow, and browser integration. The container job built and ran its synthetic smoke checks. This run predates the current closeout edits; rerun CI for the exact final commit before release review.
-
-The prior local Playwright run passed 15/15 in 22.4 seconds after npm and Python dependency changes. Playwright was not rerun after the current Python guard/docs edits. The browser integration in the earlier CI run passed; exact final-commit browser evidence is pending.
+GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) completed successfully on closeout commit d1d24be. All five jobs passed: Python, frontend, backend/container, local MLflow, and browser integration. The Vercel Preview Comments check also completed successfully with no unresolved feedback. The container job built and ran its synthetic runtime smoke checks. Local Playwright was not rerun after the Python guard/docs edits; the exact-commit browser-integration job passed.
 
 ## Preview and production boundary
 
-The Vercel status for source commit 039db38 reported deployment completion. The previously documented Update 2 Preview returned HTTP 200 for the page, but /api/score and /api/explain returned 401 Protected deployment when called anonymously. No authorized Preview bypass was available in that check. Do not treat the status badge or page response as proof of protected function behavior.
+Vercel reports the d1d24be Preview deployment as complete. Anonymous GET / returned HTTP 200 with Vercel's Login page. GET /api/health and GET /api/models also returned the Vercel Login HTML with HTTP 200, not API JSON. A synthetic POST /api/score returned HTTP 401. These outcomes show Deployment Protection blocked the requests; they do not establish whether the protected application functions pass or fail.
 
 The production application was previously smoke-checked using synthetic inputs: the UI, health, model metadata, score, explanation, and one-row CSV analysis returned HTTP 200. No Production settings, environment values, routing, or champion artifacts were changed in this closeout.
 
@@ -41,4 +39,5 @@ The production application was previously smoke-checked using synthetic inputs: 
 - The dataset's Kaggle license remains Unknown; upstream identity and intended-use rights are unresolved.
 - No PostgreSQL/customer persistence or separate FastAPI hosting is part of V3.5.
 - Hosted MLflow is optional and was not provisioned. Local MLflow is sufficient for the documented checks.
-- A full Python manifest audit command was interrupted while waiting on the external advisory service. The completed local and optional-package audits above show the current known findings.
+- A separate full Python requirements manifest audit was stopped while waiting on the external advisory service. The completed local and optional-package audits above show the current known findings.
+- Protected Preview function-level validation requires an authorized Vercel access path.
