@@ -1,11 +1,11 @@
 # C.R.A.M. V3.5 Engineering Audit
 
 - **Audit date:** 2026-12-26 (UTC)
-- **Checkout:** `v2-final-development` at `378a1a3a0081b5579dc54cf845fbcc513d6ea460`
+- **Validated source:** `v2-final-development` code revision `e11db6e4aab336c8b12f6756e676bd92d528f753`
 - **Production branch:** `main` at remote `2959266b55616f4f54bafe2cdbf9cb10fc9dee06`
 - **Scope:** repository, Git history, CI, current public production routes, local infrastructure options, and the seven V3.5 objectives.
 
-This is a fresh-state audit. It does not claim that the application is production-ready across the requested external infrastructure. The current application is publicly serving on Vercel; the separate FastAPI service, PostgreSQL, and hosted MLflow remain absent. Local security work patched the frontend CSV parser and vulnerable Python pins in the development/training manifest. Those changes are not yet included in the recorded GitHub Actions run.
+This is a fresh-state audit. It does not claim that the application is production-ready across the requested external infrastructure. The current application is publicly serving on Vercel; the separate FastAPI service, PostgreSQL, and hosted MLflow remain absent. Local security work patched the frontend CSV parser and vulnerable Python pins in the development/training manifest. GitHub Actions run `52000703559` passed all five jobs on the exact security-update commit `e11db6e`.
 
 ## Executive assessment
 
@@ -29,11 +29,11 @@ The seven-objective completion state is **two done, four incomplete/not built, a
 ## 2. Git and repository state
 
 - The handoff references `49bbfa1`, `2959266`, `0c060ba`, and `378a1a3`; all exist in local history. Their ancestry is `378a1a3` → `0c060ba` → `2959266` → `49bbfa1`.
-- `v2-final-development` matches `origin/v2-final-development` at `378a1a3` and is two commits ahead of `origin/main`.
+- The tested security-update source commit is `e11db6e` on `v2-final-development`; run `52000703559` passed all five jobs for that exact SHA. The branch at that source revision was three commits ahead of `origin/main`.
 - The local `main` ref is `2c84574`, two commits behind `origin/main` at `2959266`. `origin/main` is also Vercel's documented Production branch.
 - The only existing tag is `cram-v2-phase5-complete`; there is no `v3.5.0` tag.
 - The public repository currently has no pull requests.
-- The worktree was clean of tracked modifications at the initial audit baseline. Current local changes include the npm and Python dependency security updates, the dataset rights addendum, and current audit/progress/test documents. `infra/deferred/` is untracked and contains seven historical Cloud Run/hosted-MLflow templates. It was not edited, staged, or removed.
+- The worktree was clean of tracked modifications at the initial audit baseline. Commit `e11db6e` contains the npm and Python dependency updates, dataset rights addendum, and initial audit/progress/test documents. A later documentation-only commit records the passing CI result. `infra/deferred/` remains untracked and contains seven historical Cloud Run/hosted-MLflow templates. It was not edited, staged, or removed.
 - No merge to `main`, force push, production deployment, or infrastructure provisioning has occurred during this audit.
 
 ## 3. Independently verified evidence
@@ -55,7 +55,7 @@ These requests checked the current Vercel functions only. No private or customer
 
 ### GitHub Actions on the current release branch
 
-Run [46186521646](https://github.com/danygam123/churnMLPredictor/actions/runs/46186521646) on the exact `378a1a3` SHA completed successfully:
+Run [52000703559](https://github.com/danygam123/churnMLPredictor/actions/runs/52000703559) on the exact `e11db6e` SHA completed successfully after the dependency security updates:
 
 | Job | Result |
 | --- | --- |
@@ -127,7 +127,7 @@ No external account, billing setup, project, database, tracking repository, or s
 - `vercel-app/package.json` and `vercel-app/package-lock.json` require and lock PapaParse `^5.7.2`, with transitive `semver` at `7.8.6`.
 - `requirements.txt` pins AnyIO `4.14.2`, Certifi `2026.11.20`, GitPython `3.2.1`, Pillow `13.0.0`, and urllib3 `2.8.1`; the final Python scan still reports the two no-fix LightGBM/Pillow advisories.
 - `docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md` now records the official Kaggle `Unknown` license metadata and the incompatible CC BY 4.0 UCI alternative.
-- `docs/V3_5_ENGINEERING_AUDIT.md`, `docs/V3_5_PROGRESS.md`, and `docs/V3_5_TEST_REPORT.md` contain current evidence.
+- `docs/V3_5_ENGINEERING_AUDIT.md`, `docs/V3_5_PROGRESS.md`, and `docs/V3_5_TEST_REPORT.md` contain current evidence. GitHub Actions run `52000703559` passed all five jobs on `e11db6e`.
 - `infra/deferred/` remains untracked and untouched.
 
 ## Sources checked

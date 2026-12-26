@@ -1,7 +1,7 @@
 # C.R.A.M. V3.5 Test Report
 
 - **Test date:** 2026-12-26 (UTC)
-- **Local source base:** `378a1a3a0081b5579dc54cf845fbcc513d6ea460` plus local npm and Python dependency security updates, the dataset rights addendum, and audit documentation
+- **Local source base:** `e11db6e4aab336c8b12f6756e676bd92d528f753`
 - **Environment:** Windows; Python 3.14.6 / pytest 9.2.0; Node.js 22.17.0 / npm 10.9.2; Next.js 16.4.6; Playwright 1.65.1.
 
 ## Summary
@@ -18,8 +18,8 @@
 | Python dependency consistency | **PASS** | `pip check`: no broken requirements. |
 | Python dependency audit | **2 open, no-fix advisories** | `pip-audit --local` and exact-pin manifest scans. Vercel runtime, backend, and MLflow direct-pin scans report zero; the installed/root development environment retains LightGBM and Pillow advisories. |
 | npm dependency audit | **PASS after remediation** | `npm audit --audit-level=moderate`: zero vulnerabilities after updating PapaParse to 5.7.2 and semver to 7.8.6. |
-| Docker build and runtime | **PASS in CI; unavailable locally** | Exact pushed commit `378a1a3` CI built and ran the image. Docker CLI is not installed on this workstation. The unpushed dependency update has not yet run through GitHub Actions. |
-| GitHub Actions | **PASS for base SHA** | Run [`46186521646`](https://github.com/danygam123/churnMLPredictor/actions/runs/46186521646) completed `python`, `frontend`, `backend-and-container`, `local-mlflow`, and `browser-integration` successfully on `378a1a3`. |
+| Docker build and runtime | **PASS in CI; unavailable locally** | Run `52000703559` built and smoke-tested the image on `e11db6e`. Docker CLI is not installed on this workstation. |
+| GitHub Actions | **PASS** | Run [`52000703559`](https://github.com/danygam123/churnMLPredictor/actions/runs/52000703559) completed `python`, `frontend`, `backend-and-container`, `local-mlflow`, and `browser-integration` successfully on `e11db6e`. |
 
 ## Production smoke checks
 

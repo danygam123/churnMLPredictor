@@ -1,7 +1,7 @@
 # C.R.A.M. V3.5 Progress Tracker
 
 - **Updated:** 2026-12-26 (UTC)
-- **Working branch:** `v2-final-development` based on `378a1a3a0081b5579dc54cf845fbcc513d6ea460` with local audit/security updates
+- **Working branch:** `v2-final-development`; security-update source revision `e11db6e4aab336c8b12f6756e676bd92d528f753`
 - **Production branch:** `origin/main` at `2959266b55616f4f54bafe2cdbf9cb10fc9dee06`
 
 This tracker records the requested V3.5 closeout work. It preserves the existing Vercel product path and the untracked `infra/deferred/` files. The public application is live; the separate FastAPI, PostgreSQL, and hosted MLflow setup is not complete.
@@ -20,7 +20,7 @@ This tracker records the requested V3.5 closeout work. It preserves the existing
 
 ## Verified evidence
 
-- GitHub Actions run [`46186521646`](https://github.com/danygam123/churnMLPredictor/actions/runs/46186521646) passed on exact commit `378a1a3`: Python, frontend, backend/container, local MLflow, and browser integration.
+- GitHub Actions run [`52000703559`](https://github.com/danygam123/churnMLPredictor/actions/runs/52000703559) passed all five jobs on exact commit `e11db6e`: Python, frontend, backend/container, local MLflow, and browser integration.
 - Production GET `/` and `/api/health`, `/api/models`, plus synthetic POST requests to `/api/score`, `/api/explain`, and `/api/analyze` returned HTTP 200. Served model id: `cram-cee7b8ca54ed7074`.
 - Fresh local rerun after dependency updates: Python 140, FastAPI 24, Vitest 26; TypeScript, build, `pip check`, and local MLflow all passed. Playwright passed 15/15 in 22.4s after the Python and npm dependency updates, with clean shutdown of all services.
 - `npm audit` initially found a high-severity PapaParse CSV denial-of-service advisory and a moderate transitive `semver` issue. Updated PapaParse to `5.7.2` (`package.json` now requires `^5.7.2`) and `semver` to `7.8.6`; final npm audit reports zero vulnerabilities.
@@ -96,5 +96,6 @@ This tracker records the requested V3.5 closeout work. It preserves the existing
 - `49bbfa1` — V3 engineering improvements.
 - `2959266` — V3 release handoff; current remote Production branch base.
 - `0c060ba` — V3.5 Update 2 release.
-- `378a1a3` — V3.5 Update 2 verification; current work branch and successful CI SHA.
+- `378a1a3` — V3.5 Update 2 verification.
+- `e11db6e` — tested npm/Python security updates and V3.5 audit; successful CI SHA.
 - No `v3.5.0` tag or production promotion exists.
