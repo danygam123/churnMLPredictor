@@ -35,6 +35,6 @@ The proxy stays disabled when `CRAM_FASTAPI_UPSTREAM_URL` is unset. This preserv
 
 No customer database is introduced. Optional local MLflow uses SQLite metadata and local filesystem artifacts. Its isolated verifier creates synthetic data under a temporary directory and removes it after graceful shutdown. A separate persistent local server can use `.local/mlflow/`. Model registry aliases are metadata only; production model changes require a reviewed artifact update and Vercel deployment.
 
-## Zero-cost deployment decision
+## Cost and service boundary
 
-The approved V3.5 architecture is local-only. Hosted FastAPI, hosted MLflow, PostgreSQL, cloud artifact storage, deployed staging, and cloud reliability testing are deferred. The seven Cloud Run/hosted-MLflow templates from the earlier proposal are excluded from the V3.5 Update 2 release. See `V3_5_ZERO_COST_ARCHITECTURE.md`.
+The existing Vercel application remains the canonical production architecture. The FastAPI service is local/CI integration support; it is not deployed as a separate production API. PostgreSQL and customer persistence are outside V3.5 scope. Local MLflow is supported. Hosted MLflow is optional only if the selected plan is verified to remain $0 without a payment method and the account is authorized; it is not a release blocker. See `V3_5_ZERO_COST_ARCHITECTURE.md`.

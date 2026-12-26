@@ -2,14 +2,18 @@
 
 ## Purpose and intended use
 
-The model estimates churn probability for a record shaped like the public
-telecom research dataset. It is for research and demonstration of ML engineering
-and review prioritization. It is not an automated customer decision system.
+The model estimates churn probability for a record shaped like the telecom
+research dataset described below. It is for research and demonstration of ML
+engineering and review prioritization. It is not an automated customer decision
+system. The dataset's rights are unresolved; this card is not a rights or use
+clearance.
 
 ## Data and inputs
 
 The existing V2 champion is a HistGradientBoosting pipeline trained on 3,333
-records from one public telecom dataset. It uses 13 customer details: account
+records from one telecom research dataset whose Kaggle metadata reports its
+license as `Unknown`. Rights for new training and derived-model distribution
+have not been established. It uses 13 customer details: account
 length, two plan indicators, voicemail messages, call minutes/calls across day,
 evening and night, international minutes/calls, and customer-service calls.
 Usage charges are derived by the preserved preprocessing pipeline.
@@ -47,7 +51,10 @@ levels are heuristics.
 
 ## Limitations
 
-- One public dataset; population and time coverage are narrow.
+- One dataset with a narrow population and time coverage; upstream rights and
+  source identity remain unresolved.
+- The raw charge columns differ from the serving charge formulas by one cent in
+  a documented subset of cells. See the V3.5 provenance report.
 - A score can be less dependable when several inputs are missing or invalid.
 - The sample reference is small.
 - There is no ground-truth feedback pipeline or durable production monitoring

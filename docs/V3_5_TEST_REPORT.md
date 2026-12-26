@@ -1,55 +1,44 @@
 # C.R.A.M. V3.5 Test Report
 
-- **Test date:** 2026-12-26 (UTC)
-- **Local source base:** `e11db6e4aab336c8b12f6756e676bd92d528f753`
+- **Date:** 2026-12-26 UTC
+- **Source baseline:** closeout changes were made over v2-final-development source commit 039db38.
 - **Environment:** Windows; Python 3.14.6 / pytest 9.2.0; Node.js 22.17.0 / npm 10.9.2; Next.js 16.4.6; Playwright 1.65.1.
 
-## Summary
+## Current local worktree checks
 
-| Check | Result | Evidence / limit |
+| Check | Result | Evidence and limit |
 | --- | --- | --- |
-| Root Python suite | **PASS — 140 passed** | `python -m pytest -q`; 5,562 warnings, mainly NumPy/joblib plus AnyIO/Starlette notices. |
-| FastAPI backend suite | **PASS — 24 passed** | `python -m pytest -q vercel-app/backend/tests`; 330 warnings. |
-| Vitest | **PASS — 26 passed** | Repeated after the dependency fix. Vite emitted a future native config-loader warning. |
-| TypeScript | **PASS** | `npm run typecheck`, also after the dependency fix. |
-| Next production build | **PASS** | `npm run build`, also after the dependency fix. Next.js warned about a package-lock above the repository; build completed. |
-| Windows Playwright | **PASS — 15/15** | Latest run completed in 22.4s after npm and Python updates. All services exited cleanly. Chromium was installed into ignored `node_modules` because the current sandbox did not expose the previous browser cache. |
-| MLflow local verifier | **PASS after Python updates** | Synthetic experiment, params/metrics, artifact retrieval, model registry/version, candidate alias; temporary local store removed after clean shutdown. No hosted service was used. |
-| Python dependency consistency | **PASS** | `pip check`: no broken requirements. |
-| Python dependency audit | **2 open, no-fix advisories** | `pip-audit --local` and exact-pin manifest scans. Vercel runtime, backend, and MLflow direct-pin scans report zero; the installed/root development environment retains LightGBM and Pillow advisories. |
-| npm dependency audit | **PASS after remediation** | `npm audit --audit-level=moderate`: zero vulnerabilities after updating PapaParse to 5.7.2 and semver to 7.8.6. |
-| Docker build and runtime | **PASS in CI; unavailable locally** | Run `52000703559` built and smoke-tested the image on `e11db6e`. Docker CLI is not installed on this workstation. |
-| GitHub Actions | **PASS** | Run [`52000703559`](https://github.com/danygam123/churnMLPredictor/actions/runs/52000703559) completed `python`, `frontend`, `backend-and-container`, `local-mlflow`, and `browser-integration` successfully on `e11db6e`. |
+| Root Python suite | **PASS — 140 passed** | 5,562 warnings, mainly NumPy/joblib deprecations plus AnyIO/Starlette notices. |
+| FastAPI backend suite | **PASS — 24 passed** | 330 dependency/runtime warnings. |
+| Vitest | **PASS — 26 passed** | Vite emitted its planned native config-loader warning. |
+| TypeScript | **PASS** | npm run typecheck. |
+| Next production build | **PASS** | Build succeeded. Next.js warned about a package-lock above the repository root. |
+| Dataset provenance verifier | **PASS** | Both recorded SHA-256 hashes, sizes, row counts, exact 20-column schema, null/duplicate counts, target balance, metadata/features, and known charge differences matched. No network or training was used. |
+| Training and download guards | **PASS** | python train_model.py --download and python -m ml.train both stopped at the rights gate before download, data loading, fit, or artifact writes. |
+| Local MLflow | **PASS** | Synthetic experiment/run, params/metrics, local artifact retrieval, model registry/version, candidate alias, clean server shutdown, and temp cleanup. |
+| Python compilation | **PASS** | Root trainer, dataset verifier, and V2 trainer compile. |
+| Dependency consistency | **PASS** | pip check found no broken requirements. |
+| npm audit | **PASS** | Zero known vulnerabilities. |
+| Python advisory findings | **OPEN — two no-fix advisories in local-only dependencies** | pip-audit --local reports [Pillow 13.0.0 / CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9). The optional requirements-training-lightgbm.txt scan reports [LightGBM 4.7.0 / CVE-2026-92786](https://github.com/advisories/GHSA-fhjh-xqqj-cjf5) with no fix listed. The LightGBM package was removed from the local environment and default requirements; Pillow remains required transitively by local Matplotlib. Neither is in the Vercel runtime manifest. |
+| Docker local build | **UNAVAILABLE** | Docker is not installed on this workstation. |
+| Git diff whitespace check | **PASS** | git diff --check; only Git line-ending normalization notices were printed. |
 
-## Production smoke checks
+## Existing CI and browser evidence
 
-Using synthetic input only, the publicly deployed Vercel application returned HTTP 200 for the UI, health, model metadata, single scoring, SHAP explanation, and one-row CSV analysis routes. The served model id was `cram-cee7b8ca54ed7074`.
+GitHub Actions run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) completed all five jobs successfully on source commit 039db38: Python, frontend, backend/container, local MLflow, and browser integration. The container job built and ran its synthetic smoke checks. This run predates the current closeout edits; rerun CI for the exact final commit before release review.
 
-These checks verify existing same-origin Vercel Python functions. They do not verify a separately deployed FastAPI service, PostgreSQL persistence, hosted MLflow, or the requested external infrastructure failure/recovery cases.
+The prior local Playwright run passed 15/15 in 22.4 seconds after npm and Python dependency changes. Playwright was not rerun after the current Python guard/docs edits. The browser integration in the earlier CI run passed; exact final-commit browser evidence is pending.
 
-## Security findings
+## Preview and production boundary
 
-The initial npm audit found:
+The Vercel status for source commit 039db38 reported deployment completion. The previously documented Update 2 Preview returned HTTP 200 for the page, but /api/score and /api/explain returned 401 Protected deployment when called anonymously. No authorized Preview bypass was available in that check. Do not treat the status badge or page response as proof of protected function behavior.
 
-- PapaParse below 5.7.1, affected by high-severity CVE-2026-127056 for quadratic-time parsing of crafted quoted CSV input.
-- `semver` 7.0.0 through 7.8.5, affected by a moderate ReDoS advisory.
+The production application was previously smoke-checked using synthetic inputs: the UI, health, model metadata, score, explanation, and one-row CSV analysis returned HTTP 200. No Production settings, environment values, routing, or champion artifacts were changed in this closeout.
 
-The project now requires PapaParse `^5.7.2`; the lockfile resolves it to `5.7.2` and `semver` to `7.8.6`. Re-running the npm audit reports zero vulnerabilities. Frontend unit, type, build, and browser tests passed after this update.
+## Scope limits
 
-The Python manifest scan initially found a critical Certifi trust-store advisory plus findings in AnyIO, GitPython, Pillow, LightGBM, and urllib3. `requirements.txt` now pins AnyIO `4.14.2`, Certifi `2026.11.20`, GitPython `3.2.1`, Pillow `13.0.0`, and urllib3 `2.8.1`; the local tool environment's pip and pypdf were also updated. These updates passed the Python suites and `pip check`.
-
-Two advisories remain with no fixed release listed by the audit source:
-
-- LightGBM `4.7.0`, CVE-2026-92786, can write out of bounds when a crafted text model is loaded for SHAP feature contributions. LightGBM is only in the local training manifest, not the deployed Vercel requirements. The application has no untrusted LightGBM model upload path.
-- Pillow `13.0.0`, CVE-2026-137940, can crash in a narrow `ImageMath` integer divide/modulo case with a mode-I image. Repository source does not call Pillow `ImageMath`, and Pillow is absent from the Vercel runtime manifest.
-
-The root local scan therefore remains non-clean. The exact-pin Vercel runtime and backend manifests each report zero known advisories; the direct MLflow pin reports zero. The full installed-environment scan reports only the two findings above.
-
-A limited regular-expression scan for common API-key and private-key signatures found no matches in tracked files. `gitleaks` is unavailable, so no comprehensive secret scan is claimed.
-
-## Warnings and scope limits
-
-- Python suites emit many NumPy/joblib array-shape deprecation warnings, plus AnyIO and Starlette notices. They did not fail tests.
-- Playwright logs a joblib physical-core detection warning because `wmic` is unavailable. The latest successful test run still exited 0. One earlier attempt in the current sandbox could not find Chromium; installing it to the ignored project cache and rerunning resolved the environment issue.
-- Next.js warns that it detected a lockfile above the repository root and ignored it. Build and E2E succeeded; this warning is not currently a failure.
-- The production smoke checks use the current Vercel backend. No deployed FastAPI/DB/MLflow stack is configured, so no end-to-end report for those services is available.
+- No remote dataset content was downloaded, and no model was trained or uploaded.
+- The dataset's Kaggle license remains Unknown; upstream identity and intended-use rights are unresolved.
+- No PostgreSQL/customer persistence or separate FastAPI hosting is part of V3.5.
+- Hosted MLflow is optional and was not provisioned. Local MLflow is sufficient for the documented checks.
+- A full Python manifest audit command was interrupted while waiting on the external advisory service. The completed local and optional-package audits above show the current known findings.

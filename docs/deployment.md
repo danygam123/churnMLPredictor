@@ -1,56 +1,23 @@
 # Deployment
 
-## Production Vercel application
+## Canonical production application
 
-The Vercel project root remains `vercel-app/`. The existing Next.js frontend and Python functions remain the production application. The functions load the packaged model, serve same-origin `/api/*` routes, and process requests in memory. CI validates readiness but does not deploy or change Vercel settings.
+The existing Vercel project remains the production application. Its project root is vercel-app, with the Next.js frontend and same-origin Python functions. Production settings, traffic, and the champion model are outside this V3.5 release branch's deployment scope.
 
-The local `vercel-app/vercel.json` manifest adds `_fastapi_proxy.py` to the Python function `includeFiles` set because the API handlers import this shared helper. With `CRAM_FASTAPI_UPSTREAM_URL` unset, the helper leaves the existing Vercel handler path in place. If configured, handlers proxy server-side and need `CRAM_FASTAPI_TOKEN`. Per the owner's Vercel dashboard review, Production is `main`, `v2-final-development` is the Preview branch, and no project environment variables are configured; both `CRAM_FASTAPI_UPSTREAM_URL` and `CRAM_FASTAPI_TOKEN` are absent. No Vercel settings or variables were changed.
+The FastAPI app is a local and CI integration adapter. It is not deployed as a separate production API. The product has no customer database or persistent upload/prediction records; PostgreSQL is outside V3.5 scope. Local MLflow remains available for development and CI. Hosted MLflow is optional only if its plan is verified as $0 with no payment method and authorized account access.
 
-Although the GitHub Actions workflow does not deploy, Vercel Git integration creates Preview deployments for pushes to `v2-final-development`; the Production branch is `main`. A Preview deployment for this branch has already been observed. Pull Request Preview behavior was not independently tested. The authorized release push may create a new Preview; it must not be promoted or merged to `main`.
+## Branch and Preview path
 
-## Local authenticated FastAPI integration
+The release branch is v2-final-development; main is the Production branch. GitHub Actions validates the code and container but does not deploy. Vercel Git integration creates Preview deployments for branch changes.
 
-Install requirements from the repository root, build Next.js, then use the supervised local integration command:
+The GitHub Vercel status for the previously pushed branch revision reported Deployment has completed. The earlier Update 2 Preview returned HTTP 200 for the page, but API requests returned 401 Protected deployment. A successful Vercel status is not a function-level smoke test. For exact Preview checks, use [V3_5_DEPLOYMENT_GUIDE.md](V3_5_DEPLOYMENT_GUIDE.md) and synthetic input only. Do not merge or promote without explicit approval.
 
-```powershell
-python -m pip install -r requirements.txt -r vercel-app/backend/requirements.txt -r requirements-mlops.txt
-python -m pip check
-Set-Location vercel-app
-npm ci
-npm run build
-$env:PLAYWRIGHT_BROWSERS_PATH = (Resolve-Path ..\.playwright-browsers).Path
-npm run test:e2e
-```
+## Local integration and verification
 
-The E2E supervisor starts the local authenticated FastAPI backend, Vercel Python handler adapters, built Next.js app, and browser proxy. The existing handler proxy forwards API requests server-side to `http://127.0.0.1:8000`. A synthetic local token is kept out of browser configuration. The harness owns and gracefully shuts down all four processes.
+Use [V3_5_INFRASTRUCTURE_SETUP.md](V3_5_INFRASTRUCTURE_SETUP.md) for authenticated loopback FastAPI, Next.js, Playwright, and local MLflow setup. Run [scripts/verify_dataset_provenance.py](../scripts/verify_dataset_provenance.py) to check the local research files without downloading or training.
 
-For API-only development, from `vercel-app/`:
+Both training entry points are guarded because dataset and model-use rights are unresolved. No new model artifact should be generated or uploaded while this gate remains blocked.
 
-```powershell
-$env:CRAM_REQUIRE_AUTH = "true"
-$env:CRAM_API_TOKEN = "replace-with-a-local-random-token"
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
+## Cost and environment
 
-Keep any manually created token in the local environment, never source control or `NEXT_PUBLIC_*`. Stop the server with Ctrl+C.
-
-The Docker Compose option is authenticated and loopback-only. Set a random local `CRAM_API_TOKEN` in the shell before `docker compose up --build`; the Compose configuration refuses to start without it and binds only `127.0.0.1:8000`.
-
-## Local MLflow
-
-Install `requirements-mlops.txt`. From the repository root:
-
-```powershell
-$Data = Join-Path (Get-Location).Path ".local\mlflow"
-New-Item -ItemType Directory -Force -Path (Join-Path $Data "artifacts") | Out-Null
-$DataUri = (Resolve-Path $Data).Path.Replace("\", "/")
-$Backend = "sqlite:///$DataUri/tracking.db"
-$Artifacts = "file:///$DataUri/artifacts"
-python -m mlflow server --backend-store-uri $Backend --default-artifact-root $Artifacts --no-serve-artifacts --host 127.0.0.1 --port 5050 --workers 1
-```
-
-Keep the persistent data under `.local/mlflow/`, bound to loopback. Stop with Ctrl+C. Run `python scripts/verify_local_mlflow.py` for an isolated synthetic server check that removes its temporary store after graceful shutdown. Do not track real customer uploads or unauthorized training data.
-
-## CI and deferred hosting
-
-The public GitHub repository uses standard `ubuntu-latest` hosted runners to build and run the API image and verify local MLflow. No deployment or registry-push job exists. Cloud Run, Neon, GCS, hosted MLflow, and external FastAPI hosting are deferred under the strict $0 rule. No external account or billing setup is approved.
+No new billing, paid service, trial, or cloud database is required. The Vercel project remains the existing service. Keep secrets server-side and local-only values out of browser variables. The variables in .env.example are optional development settings; hosted MLflow is not required for V3.5 closeout.

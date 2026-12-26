@@ -1,8 +1,8 @@
-"""Rebuild and evaluate the telecom churn model used by the Streamlit app.
+"""Historical model rebuild harness, disabled pending dataset rights review.
 
-The optional --download flag retrieves the two CSV files referenced by the
-original Colab notebook. CSV files and generated artifacts stay local to the
-project; raw data is ignored by git.
+The old --download flag referenced two opaque Google Drive IDs from a Colab
+notebook. It is blocked together with training until source and model-use
+rights are established. Raw data stays local and is ignored by git.
 """
 
 from __future__ import annotations
@@ -50,9 +50,19 @@ MODEL_PARAMS = {
 }
 TEST_SIZE = 0.2
 SPLIT_SEED = 42
+DATASET_TRAINING_RIGHTS_VERIFIED = False
+
+
+def require_dataset_training_rights() -> None:
+    if not DATASET_TRAINING_RIGHTS_VERIFIED:
+        raise PermissionError(
+            "Training and dataset download are blocked because source and model-use "
+            "rights are unresolved. See docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md."
+        )
 
 
 def download_sources() -> None:
+    require_dataset_training_rights()
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     for filename, file_id in SOURCES.items():
         destination = RAW_DIR / filename
@@ -71,11 +81,12 @@ def sha256(path: Path) -> str:
 
 
 def load_data() -> tuple[pd.DataFrame, pd.Series, dict[str, str]]:
+    require_dataset_training_rights()
     paths = [RAW_DIR / name for name in SOURCES]
     missing = [path.name for path in paths if not path.exists()]
     if missing:
         raise FileNotFoundError(
-            f"Missing {', '.join(missing)}. Run: python train_model.py --download"
+            f"Missing {', '.join(missing)}. Dataset download and training remain blocked until rights are established."
         )
 
     frames = [pd.read_csv(path) for path in paths]
@@ -138,9 +149,13 @@ def main() -> None:
     parser.add_argument(
         "--download",
         action="store_true",
-        help="Download the two source CSVs from the Google Drive IDs in the notebook.",
+        help="Legacy flag; dataset download is blocked while rights are unresolved.",
     )
     args = parser.parse_args()
+    try:
+        require_dataset_training_rights()
+    except PermissionError as exc:
+        parser.error(str(exc))
     if args.download:
         download_sources()
 

@@ -1,5 +1,13 @@
 # C.R.A.M. V2 — Comprehensive Model Evaluation & Benchmark Report
 
+> **Historical evaluation record:** generated 2026-11-14 for the existing V2
+> champion. V3.5 did not retrain or regenerate these results. The source
+> dataset's Kaggle metadata reports its license as `Unknown`, and training or
+> distributing new derived artifacts is blocked until rights are established.
+> This report preserves the existing champion's historical results; it is not
+> dataset-use clearance. See
+> [`V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md`](V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md).
+
 **Generated**: 2026-11-14 00:16:23 UTC  
 **Repository Branch**: `v2-final-development`  
 **Evaluation Methodology**: 5-Fold Stratified Cross-Validation on Train Split (80%) + Held-Out Test Split (20%)  

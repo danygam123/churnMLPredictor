@@ -1,6 +1,6 @@
 # C.R.A.M. V3.5 Initial Architecture Audit
 
-> **Historical snapshot.** Initial provider evaluations and Cloud Run recommendations below were superseded by the user's strict $0 revision. The late addendum describing Cloud Run, Neon, and GCS is also superseded; none of those resources were provisioned or approved. Do not use these recommendations as current provisioning instructions. The approved architecture is local-only and is documented in `V3_5_ZERO_COST_ARCHITECTURE.md` and the current state in `V3_5_RELEASE_HANDOFF.md`.
+> **Historical snapshot.** Initial provider evaluations and Cloud Run recommendations below were superseded by the user's strict $0 revision. The late addendum describing Cloud Run, Neon, and GCS is also superseded; none of those resources were provisioned or approved. Do not use these recommendations as current provisioning instructions. “Local-only” in this snapshot describes added integration/test services, not the product's production architecture. The current production path remains Vercel; see `V3_5_ARCHITECTURE.md` and `V3_5_RELEASE_HANDOFF.md`.
 
 **Audit date:** 2026-11-27 (America/Los_Angeles)
 
@@ -82,7 +82,7 @@ Reviewed the attached V3.5 master implementation prompt and release/audit handof
 
 ## V3.5 completion directive update — 2026-11-27
 
-This audit is the initial-state record. Its later addendum originally proposed Cloud Run for FastAPI and private MLflow, Neon PostgreSQL for MLflow metadata, and private GCS for MLflow artifacts. That proposal was superseded by the strict $0 local-only architecture. The seven related infrastructure templates are excluded from V3.5 Update 2, and no resources were provisioned.
+This audit is the initial-state record. Its later addendum originally proposed Cloud Run for FastAPI and private MLflow, Neon PostgreSQL for MLflow metadata, and private GCS for MLflow artifacts. That proposal was superseded. The production application remains the existing Vercel project; local FastAPI and local MLflow support integration/verification only. PostgreSQL is outside V3.5 scope. The seven related infrastructure templates are excluded and no resources were provisioned.
 
 The Windows E2E hang was traced to Playwright's managed `taskkill` teardown path. A direct-child graceful-shutdown supervisor was added; the first full run passed 14/14 and exited cleanly. At this initial-audit addendum point, repeat local run and current-branch CI remained pending. Dataset license is still unverified, so no retraining occurred and the champion remains unchanged. Docker remains unverified because no local runtime is installed. See `docs/V3_5_ARCHITECTURE_DECISIONS.md`, `docs/V3_5_PLAYWRIGHT_TEARDOWN_REPORT.md`, `docs/V3_5_DOCKER_VERIFICATION.md`, and `docs/V3_5_RELEASE_HANDOFF.md`.
 

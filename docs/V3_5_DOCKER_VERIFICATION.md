@@ -2,7 +2,7 @@
 
 ## Repository and runner eligibility
 
-The GitHub repository `danygam123/churnMLPredictor` is currently public. The CI workflow uses standard `ubuntu-latest` hosted runners, not larger runners. GitHub's current billing documentation says standard hosted runners are free and unlimited for public repositories. The latest visible run succeeded on base commit `2959266`, but that workflow snapshot only built the Docker image; it did not run the current container smoke checks or local MLflow job. The local `gh` CLI is unavailable, so account-specific usage settings could not be inspected.
+The GitHub repository `danygam123/churnMLPredictor` is public. The CI workflow uses standard `ubuntu-latest` hosted runners, not larger runners. GitHub documents standard hosted runners as free and unlimited for public repositories. Run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) passed the backend/container and local-MLflow jobs on source commit `039db38`, including the container runtime smoke. The current closeout edits postdate that run, so exact final-commit CI is still required.
 
 References: [repository](https://github.com/danygam123/churnMLPredictor), [Actions page](https://github.com/danygam123/churnMLPredictor/actions), [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage), [runner types](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
@@ -24,6 +24,6 @@ Local Docker hardening: Compose binds FastAPI to `127.0.0.1:8000` and requires `
 
 ## Current result and required action
 
-**At the pre-publication audit, current-tree Docker build/run was NOT YET VERIFIED.** Docker is not installed locally. This record is superseded by the exact release-commit evidence added after GitHub Actions executes. The remote repository is public, so standard Linux runner use is free under GitHub's published policy; no paid runner or overage setting is required for these jobs.
+**Verified for source commit `039db38`; pending for the exact final closeout commit.** Docker is not installed locally. The source-commit evidence is the successful backend/container job in run `52001452126`; rerun CI after the closeout commit. Standard Linux runner use is covered by GitHub's public-repository policy; no paid runner or overage setting is required for these jobs.
 
 The workflow runs on pushes to `v2-final-development`/`main` and on pull requests; it also has `workflow_dispatch`. The owner confirms `main` is the Vercel Production branch and `v2-final-development` is a Preview branch where pushes have produced Preview deployments. The owner also reports no project environment variables, including both FastAPI proxy variables. Pull Request Preview behavior was not independently tested. Do not enable paid runners, add a payment method, or turn on overage billing. Treat Docker as verified only after the exact release commit's backend-and-container job passes.

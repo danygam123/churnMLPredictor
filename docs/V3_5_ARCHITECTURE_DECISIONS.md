@@ -1,42 +1,54 @@
 # C.R.A.M. V3.5 Architecture Decisions
 
-**Approved architecture:** local-only staging with a strict $0 infrastructure and account-spend limit.
+**Updated:** 2026-12-26
 
-**Date:** 2026-11-28
+**Status:** The existing Vercel architecture is the production architecture. V3.5 completes local integration and release verification around it without introducing a second production backend or customer database.
 
-## Decisions
+## Current decisions
 
-| Area | Decision | Verification boundary |
-|---|---|---|
- | Production | Do not change the live Vercel deployment, dashboard settings, environment variables, or champion model. | The owner reports Production branch `main`, Preview branch `v2-final-development`, and no project environment variables; the two FastAPI proxy variables are absent. No live production changes were made. The local `vercel-app/vercel.json` manifest explicitly requests `_fastapi_proxy.py` via `includeFiles`; handlers import it, and Vercel's Python runtime includes reachable files by default, so the explicit entry may be redundant. No Vercel build verified necessity. |
-| FastAPI | Run the existing authenticated FastAPI adapter on `127.0.0.1:8000`. | The local E2E wrapper starts it with a synthetic test-only bearer token. It is not publicly reachable or deployed. |
-| Frontend integration | Run the built Next.js app locally. Its same-origin requests pass through the existing Vercel Python handlers, which use `_fastapi_proxy.py` to forward to local FastAPI. | The auth token is only in local server processes. It is not a `NEXT_PUBLIC_*` value or a browser request header. |
-| MLflow | Run MLflow 3.18.0 locally with SQLite metadata and a local filesystem artifact directory. | The verification script launches an isolated local server, tests tracking and registry behavior, shuts it down, and removes its temporary data. A developer may separately keep a persistent local data directory. |
-| Model registry | Test model registration, version retrieval, and the `candidate` alias locally. | Aliases are local metadata; they do not modify the production artifact or deploy a model. |
-| Container validation | Use the existing GitHub Actions workflow on standard `ubuntu-latest` runners to build and run the actual API Docker image. | The repository is publicly visible; GitHub documents standard hosted runners for public repositories as free and unlimited. The current working-tree workflow has not run remotely; the successful base-commit run only built the image. |
-| Data | Keep the existing champion; do not retrain until the exact source license/permission supports the intended training and model use. | Hashes and source lineage are recorded separately; they do not establish usage rights. |
+| Area | Decision | Evidence boundary |
+| --- | --- | --- |
+| Production application | Keep the existing Next.js application and same-origin Python serverless functions on Vercel. The project root stays vercel-app. | Production settings and model are unchanged by this branch. Existing production routes were smoke-checked with synthetic input. |
+| FastAPI | Keep the authenticated FastAPI adapter for local development, Docker, and CI integration checks. | It runs on loopback in local/CI workflows. It is not a separately hosted production API. |
+| Customer persistence | No customer database or persistence is part of V3.5. | Uploaded rows and predictions remain in browser session memory. PostgreSQL was removed from the V3.5 objective list. |
+| MLflow | Local MLflow with SQLite metadata and local artifacts remains supported. | CI verifies synthetic tracking and registry behavior. Hosted MLflow is optional only if the exact plan is verified as $0 with no payment method and an authorized account is available. It is not a release blocker. No hosted account was created. |
+| Dataset and model | Preserve the production champion. Block training and derived-model uploads until dataset rights are established. | Kaggle metadata reports Unknown; lineage and local hashes are recorded separately. The rights and identity gap is documented in the dataset provenance report. |
+| CI and containers | Use the existing standard GitHub Actions workflow for tests and the API container smoke. | The latest recorded run passed all five jobs on its source revision. CI has no production deploy step. |
+| Financial boundary | Keep new infrastructure spend at $0. | No payment method, trial, paid plan, external service, or billing setup was created. |
 
-## Local request path
+## Production request path
 
-```text
-Playwright browser -> local same-origin support proxy -> Next.js UI
- -> local Vercel Python handler -> authenticated server-side proxy -> FastAPI :8000
-FastAPI -> shared C.R.A.M. engine -> unchanged champion artifact
-Training/verification process -> local MLflow server -> SQLite + local filesystem artifacts
+```mermaid
+flowchart LR
+  Browser[Browser] --> VercelUI[Next.js on Vercel]
+  VercelUI --> API[Same-origin Vercel Python functions]
+  API --> Engine[Shared C.R.A.M. engine]
+  Engine --> Champion[Preserved champion artifact]
 ```
 
-The E2E harness uses synthetic data and a hard-coded, non-production test token solely between local test processes. It asserts that browser-originated requests do not include an Authorization header. Production code remains configured for the same-origin Vercel functions when no upstream is set. `includeFiles` in `vercel.json` explicitly requests the imported proxy module; Vercel's Python runtime includes reachable files by default, so the explicit entry may be redundant. No Vercel build verified whether it is necessary. The source handler only proxies if `CRAM_FASTAPI_UPSTREAM_URL` is set. The owner reports that no project environment variables are configured and both FastAPI proxy variables are absent.
+The deployed product keeps its existing routes and stateless request behavior. It does not send user-uploaded rows to a database or persist them on the server.
 
-Vercel Git integration has been confirmed by the owner to use `main` for Production and `v2-final-development` for Preview. Pushes to the target branch create Preview deployments; PR behavior has not been independently tested. This release does not merge to `main` or promote Preview to Production.
+## Local integration path
 
-## Deferred capabilities
+```mermaid
+flowchart LR
+  Browser[Playwright browser] --> Next[Local Next.js]
+  Next --> Handler[Local Vercel handler adapter]
+  Handler -->|server-only synthetic token| FastAPI[Authenticated FastAPI on loopback]
+  FastAPI --> Engine[Shared C.R.A.M. engine]
+  Engine --> Champion[Preserved champion artifact]
+  Tracker[Local MLflow verifier] --> SQLite[(Temporary SQLite metadata)]
+  Tracker --> Artifacts[(Temporary local artifacts)]
+```
 
-Hosted FastAPI, hosted MLflow, cloud PostgreSQL, cloud artifact storage, deployed staging integration, and cloud-based production-style reliability testing are intentionally deferred. The seven Cloud Run and hosted-MLflow templates from the earlier proposal are excluded from the V3.5 Update 2 release and are not approved deployment steps under the current financial constraint.
+The local E2E harness uses synthetic data and cleans up owned services. This tests integration wiring, not a cloud FastAPI deployment or external service availability.
 
-Reconsider external deployment only if the user changes the strict financial constraint, authorizes a separate cost/security review, and approves any necessary accounts or billing. No trial, payment method, billing account, or paid service may be used under this decision.
+## Dataset rights and artifact boundary
 
-## References
+The local provenance verifier checks file hashes, schema, counts, nulls, duplicates, target balance, serving feature definitions, and the known one-cent source-charge differences. It does not establish rights. Both training entry points now stop before reading/downloading data or writing model artifacts while rights are unresolved. The production champion and its metadata remain the fixed comparator.
 
-- [GitHub Actions billing and usage](https://docs.github.com/en/actions/concepts/billing-and-usage)
-- [GitHub hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
-- [MLflow tracking server](https://mlflow.org/docs/latest/tracking/server/) and [tracking/model registry](https://mlflow.org/docs/latest/tracking)
+## Hosted tracking option
+
+DagsHub publishes an Individual $0 plan and an MLflow integration, but current no-card signup requirements and the user's authorized account access were not independently verified. No project or account was provisioned. Local MLflow is sufficient for V3.5 closeout; if the hosted option is considered later, verify plan limits, payment requirements, authentication, privacy, and artifact rights first.
+
+References: [DagsHub pricing](https://dagshub.com/pricing), [DagsHub MLflow integration](https://dagshub.com/docs/integration_guide/mlflow_tracking/), [Kaggle Terms of Use](https://www.kaggle.com/terms), and the [V3.5 dataset provenance report](V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md).

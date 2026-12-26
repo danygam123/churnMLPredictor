@@ -42,21 +42,16 @@ does not persist customer or prediction data.
 
 ## Model training
 
-Raw training CSVs are intentionally git-ignored. Restore the authorized public
-research files as `data/raw/churn-80.csv` and `data/raw/churn-20.csv`, then run
-`python -m ml.train`. The code uses the existing stratified train/test split and
-training-only cross-validation. Do not use the 80-row public demonstration
-sample to train or tune a model.
+Training is currently blocked because dataset source identity and reuse/model
+distribution rights are unresolved. Both `train_model.py` and
+`vercel-app/ml/train.py` stop before download, data loading for training, or
+artifact writes. Run `python scripts/verify_dataset_provenance.py` for the
+read-only local integrity and schema check; that command does not train. Do not
+clear the training gate until the documented rights blocker is resolved.
 
-Run model training from `vercel-app/` so the `ml` package resolves correctly.
-Add `--log-mlflow` only after installing the optional `requirements-mlops.txt`:
-
-```powershell
-Set-Location vercel-app
-python -m ml.train --log-mlflow
-```
-
-This registers a candidate; model promotion remains manual.
+After authoritative rights are established, update the training workflow and
+its recorded clearance in a reviewed change. The historical 80-row demo sample
+must not be used to train or tune a model.
 
 ## Changes and releases
 

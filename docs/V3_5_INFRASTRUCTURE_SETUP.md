@@ -1,6 +1,6 @@
 # C.R.A.M. V3.5 Local Setup
 
-This is the approved zero-cost setup. It uses local processes and local disk only. It requires no external account, payment method, trial, cloud project, or hosted service.
+This guide covers local integration and verification. The production application remains the existing Vercel deployment described in V3_5_ARCHITECTURE.md. These local tools require no new external account, payment method, trial, cloud project, or hosted service.
 
 ## Install project dependencies
 
@@ -15,6 +15,14 @@ npm run build
 ```
 
 The root training CSVs are not needed for local FastAPI, browser, or MLflow smoke verification. Do not retrain until the dataset permission gate in `V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md` is resolved.
+
+From the repository root, run the read-only integrity check:
+
+```powershell
+python scripts/verify_dataset_provenance.py
+```
+
+Both historical training entry points are guarded and will stop until rights are established. The optional LightGBM benchmark package is not included in the default requirements; see `requirements-training-lightgbm.txt` for its no-fix advisory and restricted purpose.
 
 ## Start the authenticated local API integration
 
@@ -72,7 +80,7 @@ The local tracking server has no authentication configured. It must stay bound t
 
 ## CI behavior
 
-The repository's public Actions workflow uses standard `ubuntu-latest` runners. It is prepared to build and run the FastAPI Docker image, verify non-root execution, `PORT`, auth, health, prediction, explanation, batch, validation, and container shutdown. A separate job installs the local MLflow dependency and runs the isolated local server smoke test. These current-tree workflow steps are pending. The successful run on base commit `2959266` only built the image; it did not run the current smoke checks or local MLflow verifier. No GitHub deployment, image publishing, paid runner, or external service step is included.
+The repository's public Actions workflow uses standard `ubuntu-latest` runners. Run `52001452126` passed Python, frontend, backend/container, local MLflow, and browser integration jobs on source commit `039db38`. The backend/container job built and smoke-tested the API image. CI has no deployment or image-publishing step. Re-run and record CI against the exact final closeout commit before treating these checks as current.
 
 The CI workflow has no deploy step, but a Git push triggers Vercel Git integration. Per the owner's dashboard review, `main` is Production and `v2-final-development` is the Preview branch; pushes to the target branch create Preview deployments. No project environment variables are configured, including `CRAM_FASTAPI_UPSTREAM_URL` and `CRAM_FASTAPI_TOKEN`. The local `vercel-app/vercel.json` change explicitly requests `_fastapi_proxy.py` in `includeFiles`, because the Vercel Python handlers import it. Vercel's Python runtime includes reachable project files by default, so the explicit glob may be redundant; no Vercel build verified necessity. No live setting was changed.
 

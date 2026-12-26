@@ -1,5 +1,7 @@
 # C.R.A.M. V3.5 Update 2 Release Handoff
 
+> Historical handoff for commit `0c060ba` on 2026-11-28. Current V3.5 closeout status and later CI/rights evidence are recorded in `V3_5_RELEASE_HANDOFF.md`, `V3_5_PROGRESS.md`, and `V3_5_TEST_REPORT.md`.
+
 **Release commit:** `0c060ba6899af0039d982757319e8b695f04861e`
 
 **Branch:** `v2-final-development`
