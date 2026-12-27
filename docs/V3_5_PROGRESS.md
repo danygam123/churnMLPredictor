@@ -18,7 +18,7 @@
 | Retraining and derived-model uploads | **Blocked** | Both training entry points are guarded. The existing production champion and metadata remain unchanged. |
 | Docker verification | **Passed in CI** | Exact closeout CI run 52007727961 passed the backend/container job. Docker is unavailable locally. |
 | Playwright teardown | **Passed in exact-source CI** | Run 52007727961 passed browser integration; previous Windows run passed 15/15 with clean process shutdown. |
-| Preview and PR | **PR #1 open; unmerged** | The prior Preview smoke loaded anonymously and health, model metadata, and one synthetic score passed. This documentation update must receive exact-source CI and a repeated Preview check; no authentication control is being changed. |
+| Preview and PR | **PR #1 open; unmerged** | Commit `7e64bace9db64c013ac4e766b26be2edd6041b0a` passed both five-job CI runs. Its Vercel deployment is Ready; the normal Preview URL loaded anonymously, health/model GETs passed, and a synthetic score returned 1.5%. No authentication control changed. |
 | Security findings | **Mostly remediated; two local advisories remain** | Vercel runtime manifests and npm audit are clear. LightGBM moved to an optional local benchmark requirements file; Pillow is still required transitively by local Matplotlib. Both advisories have no listed fix. |
 
 ## Confirmed branch and CI evidence
@@ -26,8 +26,7 @@
 - The code closeout is commit d1d24be; documentation-only follow-up a811be6 records the exact CI and Preview results. The branch includes both on top of its prior V3.5 commits. The shared untracked infra directory is preserved and excluded from this work.
 - A local git fetch could not write .git/FETCH_HEAD in the restricted sandbox; public GitHub branch records confirmed main and v2-final-development heads directly.
 - GitHub Actions run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) passed the Python, frontend, backend/container, local-MLflow, and browser-integration jobs on source commit 039db38.
-- GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on d1d24be. Vercel reports that Preview deployment complete.
-- On 2026-12-27, the Preview URL reported by the latest Vercel check loaded anonymously. `/api/health`, `/api/models`, and one synthetic Quick Form score request succeeded. No Vercel access-control setting changed.
+- GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on d1d24be. New exact-source push run [52157498005](https://github.com/danygam123/churnMLPredictor/actions/runs/52157498005) and PR run [52157502381](https://github.com/danygam123/churnMLPredictor/actions/runs/52157502381) each passed all five jobs on 7e64bace. The current Vercel Preview is Ready and its health, model, and synthetic-score checks passed anonymously.
 - PR #1 is open from v2-final-development to main and remains unmerged. No merge to main or production promotion has occurred.
 
 ## Current local closeout results
@@ -50,7 +49,7 @@ The local verifier passed with the recorded SHA-256 hashes and found 3,333 rows,
 
 1. Resolve the Mendeley file's populated name field, business/CRM identifiers, and billing-location privacy and underlying-rights questions with authoritative evidence. Do not use its identifier, name, or ZIP fields in any future model.
 2. Preserve the Kaggle `Unknown` rights blocker for the current 3,333-row champion files and both training guards. Do not retrain until rights are established and a separate evaluation plan is approved.
-3. Recheck CI and the Preview smoke on the final source commit and update existing PR #1 from v2-final-development to main.
+3. Recheck CI and Preview after any later runtime-code change; the current documentation commit's results are recorded above.
 4. Keep the pull request unmerged and do not promote to Production without separate approval.
 
 ## Cost and scope decisions

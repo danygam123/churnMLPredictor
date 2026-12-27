@@ -36,11 +36,11 @@ Both model-training entry points are now guarded. The legacy root download flag 
 
 The current Windows worktree passed root Python (140), FastAPI backend (24), Vitest (26), TypeScript, Next build, dataset verification, compile, local MLflow, npm audit, and pip check. The Python suites produced 5,562 and 330 warnings respectively, mostly dependency/runtime deprecations. Details and scope limits are in [V3_5_TEST_REPORT.md](V3_5_TEST_REPORT.md).
 
-GitHub Actions run [52009305784](https://github.com/danygam123/churnMLPredictor/actions/runs/52009305784) passed all five jobs on documentation commit ace1e4e: Python, frontend, backend/container, local MLflow, and browser integration. PR #1 is open; this provenance update will trigger exact-source CI there. The earlier Windows Playwright run passed 15/15.
+GitHub Actions push run [52157498005](https://github.com/danygam123/churnMLPredictor/actions/runs/52157498005) and PR run [52157502381](https://github.com/danygam123/churnMLPredictor/actions/runs/52157502381) passed all five jobs each on source commit `7e64bace9db64c013ac4e766b26be2edd6041b0a`. PR #1 remains open and unmerged. The earlier Windows Playwright run passed 15/15.
 
 ## Vercel Preview and production
 
-The Preview URL in the latest Vercel check was opened anonymously on 2026-12-27. The app loaded; `/api/health` returned ready JSON, `/api/models` returned the serving model metadata, and one synthetic Quick Form submission completed. No Vercel access-control setting changed. This verifies those Preview paths only; Production settings, traffic, and model files were not changed.
+The Vercel deployment for commit `7e64bace9db64c013ac4e766b26be2edd6041b0a` was marked Ready. The [Preview URL](https://churn-ml-predictor-git-v2-fin-23d28c-dannygam220-2268s-projects.vercel.app/) loaded anonymously; `/api/health` returned ready JSON, `/api/models` returned the serving model metadata, and one synthetic Quick Form submission returned a 1.5% estimate. No Vercel access-control setting changed. This verifies those Preview paths only; Production settings, traffic, and model files were not changed.
 
 ## Release boundary
 
@@ -48,5 +48,5 @@ The Preview URL in the latest Vercel check was opened anonymously on 2026-12-27.
 - Do not create a separate FastAPI host, PostgreSQL database, or customer persistence layer.
 - Do not train or upload/register derived model artifacts until rights are established.
 - Record Mendeley v1 as the owner-confirmed historical C.R.A.M. source and preserve its exact hash. Keep it separate from the current champion's untraced 3,333-row data; resolve personal-data and underlying-rights questions before any separately approved research pipeline.
-- Inspect the Preview URL for the final source commit after the docs update and confirm the same health/model/score smoke paths.
+- Repeat the Preview health/model/score smoke if a later runtime-code commit is made.
 - Keep PR #1 from v2-final-development to main open and unmerged until separately approved; production promotion is separate.

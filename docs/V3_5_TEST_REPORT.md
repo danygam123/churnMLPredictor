@@ -26,11 +26,11 @@
 
 ## Exact-commit CI
 
-GitHub Actions run [52009305784](https://github.com/danygam123/churnMLPredictor/actions/runs/52009305784) completed successfully on documentation commit ace1e4e. All five jobs passed: Python, frontend, backend/container, local MLflow, and browser integration. The Vercel Preview Comments check also completed successfully with no unresolved feedback. Earlier code-closeout run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on d1d24be. The current provenance/Preview documentation changes will trigger a new CI run before the pull request is opened.
+GitHub Actions push run [52157498005](https://github.com/danygam123/churnMLPredictor/actions/runs/52157498005) and PR run [52157502381](https://github.com/danygam123/churnMLPredictor/actions/runs/52157502381) both completed successfully on source commit `7e64bace9db64c013ac4e766b26be2edd6041b0a`. Each run passed all five jobs: Python, frontend, backend/container, local MLflow, and browser integration. PR #1 remains open and unmerged.
 
 ## Preview and production boundary
 
-On 2026-12-27 the Preview URL reported by the latest Vercel check loaded anonymously. `GET /api/health` returned ready JSON with the HistGradientBoosting model loaded. `GET /api/models` returned the served model metadata and artifact hash. One default synthetic Quick Form request completed and returned a 1.5% estimate. No authentication bypass or access-control change was used. This verifies these Preview routes only and does not imply that Production was changed or tested.
+The Vercel deployment associated with source commit `7e64bace9db64c013ac4e766b26be2edd6041b0a` was marked Ready. The [Preview URL](https://churn-ml-predictor-git-v2-fin-23d28c-dannygam220-2268s-projects.vercel.app/) opened through its normal public route without authentication. `GET /api/health` returned ready JSON with the HistGradientBoosting model loaded. `GET /api/models` returned the served model metadata and artifact hash. One default synthetic Quick Form request completed and returned a 1.5% estimate. No authentication bypass or access-control change was used. This verifies these Preview routes only and does not imply that Production was changed or tested.
 
 The production application was previously smoke-checked using synthetic inputs: the UI, health, model metadata, score, explanation, and one-row CSV analysis returned HTTP 200. No Production settings, environment values, routing, or champion artifacts were changed in this closeout.
 
@@ -42,4 +42,4 @@ The production application was previously smoke-checked using synthetic inputs: 
 - No PostgreSQL/customer persistence or separate FastAPI hosting is part of V3.5.
 - Hosted MLflow is optional and was not provisioned. Local MLflow is sufficient for the documented checks.
 - A separate full Python requirements manifest audit was stopped while waiting on the external advisory service. The completed local and optional-package audits above show the current known findings.
-- Repeat Preview health/model/synthetic-score checks against the exact final source commit before release review.
+- Repeat Preview health/model/synthetic-score checks if a later source commit changes runtime code.

@@ -24,7 +24,7 @@ Keep the existing Next.js frontend and same-origin Python serverless functions o
 
 The Vercel Preview URL reported by the latest branch check loaded anonymously on 2026-12-27. `/api/health`, `/api/models`, and one synthetic Quick Form score request succeeded. No Vercel access-control settings were changed. Repeat the smoke on the exact source commit's Preview before release review.
 
-PR #1, [C.R.A.M. V3.5 closeout: provenance gates and release checks](https://github.com/danygam123/churnMLPredictor/pull/1), is open from v2-final-development to main and remains unmerged. This provenance update will be pushed to that PR and checked in its exact-source CI. Keep it unmerged; Production promotion is a separate approval.
+PR #1, [C.R.A.M. V3.5 closeout: provenance gates and release checks](https://github.com/danygam123/churnMLPredictor/pull/1), is open from v2-final-development to main and remains unmerged. Provenance commit `7e64bace9db64c013ac4e766b26be2edd6041b0a` passed both five-job CI runs, and its Preview deployment is Ready with the health/model/synthetic-score smoke passed. Keep the PR unmerged; Production promotion is a separate approval.
 
 ## Dataset and model gate
 

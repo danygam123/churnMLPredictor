@@ -18,13 +18,13 @@ Full evidence and the limitations are in [V3_5_DATASET_PROVENANCE_AND_MODEL_EVAL
 
 The current worktree passed Python 140, FastAPI backend 24, Vitest 26, TypeScript, Next production build, dataset verification, local MLflow, compile, npm audit, and pip check. Details, warnings, and the advisory-service scan limitation are in [V3_5_TEST_REPORT.md](V3_5_TEST_REPORT.md).
 
-GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on d1d24be: Python, frontend, backend/container, local MLflow, and browser integration. LightGBM 4.7.0 is separated into an optional local benchmark manifest because its advisory has no listed fix. Pillow 13.0.0 remains a local Matplotlib dependency and has a no-fix advisory. Neither is in Vercel runtime requirements.
+GitHub Actions push run [52157498005](https://github.com/danygam123/churnMLPredictor/actions/runs/52157498005) and PR run [52157502381](https://github.com/danygam123/churnMLPredictor/actions/runs/52157502381) both passed all five jobs on source commit `7e64bace9db64c013ac4e766b26be2edd6041b0a`: Python, frontend, backend/container, local MLflow, and browser integration. LightGBM 4.7.0 is separated into an optional local benchmark manifest because its advisory has no listed fix. Pillow 13.0.0 remains a local Matplotlib dependency and has a no-fix advisory. Neither is in Vercel runtime requirements.
 
 ## Preview and branch review
 
-On 2026-12-27 the Preview URL reported by the latest Vercel check loaded anonymously. `/api/health` returned ready JSON, `/api/models` returned the served model metadata, and one default synthetic Quick Form score request completed. No authentication bypass or access-control change was used. Repeat the smoke against the exact final source commit's Preview; these checks do not change or verify Production.
+The Vercel deployment for source commit `7e64bace9db64c013ac4e766b26be2edd6041b0a` was marked Ready. The [Preview URL](https://churn-ml-predictor-git-v2-fin-23d28c-dannygam220-2268s-projects.vercel.app/) loaded through its normal public route. `/api/health` returned ready JSON, `/api/models` returned the served model metadata, and one synthetic Quick Form score returned 1.5%. No authentication bypass or access-control change was used. These checks do not change or verify Production.
 
-PR #1, [C.R.A.M. V3.5 closeout: provenance gates and release checks](https://github.com/danygam123/churnMLPredictor/pull/1), is open from v2-final-development to main and remains unmerged. Recheck exact-source CI and Preview after the current provenance update. Do not merge or promote to Production without explicit approval.
+PR #1, [C.R.A.M. V3.5 closeout: provenance gates and release checks](https://github.com/danygam123/churnMLPredictor/pull/1), is open from v2-final-development to main and remains unmerged. Recheck exact-source CI and Preview if a later runtime-code commit is made. Do not merge or promote to Production without explicit approval.
 
 ## Preserved and excluded items
 
