@@ -8,6 +8,6 @@
 
 **Experiment tracking:** local MLflow with SQLite metadata and local artifacts is supported and verified with synthetic data. Hosted tracking is optional only if its plan is confirmed to cost $0 and require no payment method, and the account is authorized. Local MLflow is sufficient for this release.
 
-**Model lifecycle:** keep the current production champion. Dataset provenance and local file integrity are checked, but Kaggle reports the license as Unknown and upstream identity/model-use rights remain unresolved. The training CLIs are blocked. No new training or derived artifact upload is allowed while the gate remains unresolved.
+**Model lifecycle:** keep the current production champion. The owner-confirmed historical Mendeley source file is locally hash-verified, but it differs from the current 3,333-row champion files and is not traced to them. The Kaggle listing associated with the current files reports license Unknown; their lineage/model-use rights remain unresolved. Personal-data and underlying-rights questions also remain for the Mendeley file. The training CLIs are blocked. No new training or derived artifact upload is allowed while these gates remain unresolved.
 
 See [V3_5_ARCHITECTURE_DECISIONS.md](V3_5_ARCHITECTURE_DECISIONS.md), [V3_5_ZERO_COST_ARCHITECTURE.md](V3_5_ZERO_COST_ARCHITECTURE.md), and [V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md](V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md) for details.

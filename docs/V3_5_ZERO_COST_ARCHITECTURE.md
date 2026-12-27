@@ -32,7 +32,7 @@ The public GitHub repository's standard ubuntu-latest Actions workflow verifies 
 
 The raw dataset remains local and untracked. The provenance verifier checks recorded hashes, exact schema, counts, missingness, duplicates, target balance, metadata and serving feature definitions, and the known one-cent charge difference. It does not establish dataset rights.
 
-Kaggle's exact metadata record reports license Unknown. The training and model-use rights are unresolved. Both training entry points stop before download/read-for-training or artifact writes. No retraining or derived-model upload is allowed while the rights gate remains blocked. The current production champion is preserved.
+The project owner identifies the Mendeley v1 CSV as the historical original C.R.A.M. source, and the local file hash matches Mendeley's published hash. The separate current 3,333-row champion files have different hashes and schema; the Kaggle listing associated with those files reports license Unknown, with current model-use rights unresolved. The Mendeley file displays CC BY 4.0, but privacy and underlying-rights questions remain. Both training entry points stop before download/read-for-training or artifact writes. No retraining or derived-model upload is allowed while the applicable gates remain blocked. The current production champion is preserved.
 
 ## Scope exclusions
 

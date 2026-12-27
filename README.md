@@ -128,11 +128,16 @@ environment, then run that read-only check from the repository root with:
 python scripts/verify_dataset_provenance.py
 ```
 
-The current Kaggle metadata reports the dataset license as `Unknown`, and the
-rights for training and distributing derived model weights remain unresolved.
-Do not run a download or retraining workflow or publish derived artifacts until
-the rights are established. The existing production champion and its historical
-evaluation remain unchanged. See
+The project owner identifies the Mendeley v1 CSV as the original historical
+C.R.A.M. dataset; its local SHA-256 matches the published file hash. That
+business-customer file is not the 3,333-row dataset behind the current champion:
+the hashes, row count, and schema differ, and no reproducible transformation or
+split connects them. A Kaggle listing investigated for the current champion
+files reports license `Unknown`, so rights for training and distributing new
+derived model weights remain unresolved. Do not run a download or retraining
+workflow or publish derived artifacts until the applicable rights are
+established. The existing production champion and its historical evaluation
+remain unchanged. See
 [`docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md`](docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md)
 for lineage evidence, hash records, quality checks, and the unresolved blocker.
 

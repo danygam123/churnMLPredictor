@@ -14,7 +14,7 @@
 | TypeScript | **PASS** | npm run typecheck. |
 | Next production build | **PASS** | Build succeeded. Next.js warned about a package-lock above the repository root. |
 | Dataset provenance verifier | **PASS** | Both recorded SHA-256 hashes, sizes, row counts, exact 20-column schema, null/duplicate counts, target balance, metadata/features, and known charge differences matched. No network or training was used. |
-| Mendeley replacement metadata | **PARTIAL** | Version 1 lists one CSV, CC BY 4.0, 543,753 bytes, and published SHA-256 `36509d631e29a70e4a6e01c0deef42f47d35c112ea29d94b21b67b0a2e26c523`. File bytes were not obtained, so the hash and content were not independently verified. |
+| Mendeley v1 file and content verification | **PASS with unresolved rights** | The local 543,753-byte file SHA-256 exactly matches the published hash. CSV audit found 8,453 rows, 14 columns, zero malformed rows, zero exact duplicate rows, target counts 7,904 No / 549 Yes, missingness recorded in provenance docs, and no negative subscriber counts. The record displays CC BY 4.0; privacy/underlying-rights questions remain open. |
 | Training and download guards | **PASS** | python train_model.py --download and python -m ml.train both stopped at the rights gate before download, data loading, fit, or artifact writes. |
 | Local MLflow | **PASS** | Synthetic experiment/run, params/metrics, local artifact retrieval, model registry/version, candidate alias, clean server shutdown, and temp cleanup. |
 | Python compilation | **PASS** | Root trainer, dataset verifier, and V2 trainer compile. |
@@ -36,9 +36,9 @@ The production application was previously smoke-checked using synthetic inputs: 
 
 ## Scope limits
 
-- No remote dataset bytes were downloaded, and no model was trained or uploaded. Mendeley record/file metadata were read; its published file hash has not been independently checked against downloaded bytes.
-- The dataset's Kaggle license remains Unknown; upstream identity and intended-use rights are unresolved.
-- The Mendeley v1 record lists one CSV and displays CC BY 4.0, but the file contents, actual schema, data quality, and privacy/underlying-rights questions remain unverified. It is documented as a replacement candidate, not the current dataset.
+- No new remote dataset bytes were downloaded in this audit; the user-supplied local Mendeley CSV was independently hashed and inspected without printing row values. No model was trained or uploaded.
+- The project owner identifies the Mendeley file as the historical original C.R.A.M. source. The current 3,333-row champion files have different hashes/schema and no reproducible link to that source; the Kaggle listing associated with those current files reports Unknown.
+- Mendeley v1 displays CC BY 4.0 and the local file hash matches. Its `KA_name` field is populated and PID/CRM/location fields exist; personal-data and underlying-rights questions remain open. It is not the current champion training file and is not compatible with its feature pipeline.
 - No PostgreSQL/customer persistence or separate FastAPI hosting is part of V3.5.
 - Hosted MLflow is optional and was not provisioned. Local MLflow is sufficient for the documented checks.
 - A separate full Python requirements manifest audit was stopped while waiting on the external advisory service. The completed local and optional-package audits above show the current known findings.

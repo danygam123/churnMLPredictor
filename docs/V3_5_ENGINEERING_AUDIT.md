@@ -4,7 +4,7 @@
 
 ## Executive finding
 
-The current V3.5 branch preserves the existing Vercel production application and champion. The added FastAPI service is for local/CI integration, PostgreSQL is out of scope, and local MLflow is supported. The original 3,333-row source remains unidentified; Kaggle metadata reports Unknown. The Mendeley v1 dataset is documented separately as a replacement candidate, not as the original. Its record/file metadata show CC BY 4.0, but actual bytes, content, privacy, and underlying-rights review remain open. Dataset verification stays in V3.5; training and derived-model uploads remain blocked.
+The current V3.5 branch preserves the existing Vercel production application and champion. The added FastAPI service is for local/CI integration, PostgreSQL is out of scope, and local MLflow is supported. The project owner identifies the Mendeley v1 CSV as the historical original C.R.A.M. dataset; its local bytes match the published file hash. Those bytes do not match or trace to the current 3,333-row champion files, whose associated Kaggle listing reports Unknown. The Mendeley file's personal-data and underlying-rights review remains open. Dataset verification stays in V3.5; training and derived-model uploads remain blocked.
 
 ## Architecture and data flow
 
@@ -20,7 +20,7 @@ The local CSVs are split across two historical Google Drive IDs referenced in ro
 
 The local verifier passed the recorded SHA-256 hashes, sizes, schema, row counts, target counts, no-null/no-duplicate checks, serving features, and metadata consistency. It also records source charge values that are one cent above serving formula values in 84 day, 62 evening, 58 night, and 13 international charge cells. The cause is not established. Local checks prove integrity and internal consistency only.
 
-The Mendeley version-1 file listing reports one CSV, 543,753 bytes, and published SHA-256 `36509d631e29a70e4a6e01c0deef42f47d35c112ea29d94b21b67b0a2e26c523`. The CSV bytes were not obtained, so this checksum was not independently verified and no Mendeley row/schema/quality report is available. Its documented business-customer fields do not match the existing 13 consumer inputs; it is not a drop-in candidate.
+The Mendeley version-1 file listing reports one CSV, 543,753 bytes, and published SHA-256 `36509d631e29a70e4a6e01c0deef42f47d35c112ea29d94b21b67b0a2e26c523`. The local CSV has the same size and hash. It contains 8,453 rows and 14 columns, no exact duplicate rows, target counts of 7,904 No and 549 Yes, and missing values concentrated in inactive/suspended subscriber counts. It has repeated PID values and a populated `KA_name` field; no record values were copied to documentation. Its business-customer fields do not match the existing 13 consumer inputs or the serving preprocessing pipeline. The separate 3,333-row current champion files have different hashes and schema, with no reproducible lineage from Mendeley.
 
 Both model-training entry points are now guarded. The legacy root download flag and V2 trainer stop before downloading/reading training data, fitting a model, or writing artifacts. No new dataset was fetched. The production champion and its metadata remain unchanged.
 
@@ -36,7 +36,7 @@ Both model-training entry points are now guarded. The legacy root download flag 
 
 The current Windows worktree passed root Python (140), FastAPI backend (24), Vitest (26), TypeScript, Next build, dataset verification, compile, local MLflow, npm audit, and pip check. The Python suites produced 5,562 and 330 warnings respectively, mostly dependency/runtime deprecations. Details and scope limits are in [V3_5_TEST_REPORT.md](V3_5_TEST_REPORT.md).
 
-GitHub Actions run [52009305784](https://github.com/danygam123/churnMLPredictor/actions/runs/52009305784) passed all five jobs on documentation commit ace1e4e: Python, frontend, backend/container, local MLflow, and browser integration. The additional provenance and Preview documentation changes will receive a new run before PR creation. The earlier Windows Playwright run passed 15/15.
+GitHub Actions run [52009305784](https://github.com/danygam123/churnMLPredictor/actions/runs/52009305784) passed all five jobs on documentation commit ace1e4e: Python, frontend, backend/container, local MLflow, and browser integration. PR #1 is open; this provenance update will trigger exact-source CI there. The earlier Windows Playwright run passed 15/15.
 
 ## Vercel Preview and production
 
@@ -47,6 +47,6 @@ The Preview URL in the latest Vercel check was opened anonymously on 2026-12-27.
 - Keep new infrastructure spending at $0.
 - Do not create a separate FastAPI host, PostgreSQL database, or customer persistence layer.
 - Do not train or upload/register derived model artifacts until rights are established.
-- Keep Mendeley v1 separate from the unidentified original; verify downloaded bytes and privacy/rights before considering its own research pipeline.
+- Record Mendeley v1 as the owner-confirmed historical C.R.A.M. source and preserve its exact hash. Keep it separate from the current champion's untraced 3,333-row data; resolve personal-data and underlying-rights questions before any separately approved research pipeline.
 - Inspect the Preview URL for the final source commit after the docs update and confirm the same health/model/score smoke paths.
-- Prepare a PR from v2-final-development to main. Keep it unmerged until reviewed; production promotion is separate.
+- Keep PR #1 from v2-final-development to main open and unmerged until separately approved; production promotion is separate.

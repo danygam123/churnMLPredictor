@@ -10,7 +10,7 @@
 - Keep authenticated FastAPI as local/CI integration support and local MLflow as the default tracking workflow.
 - Remove PostgreSQL and separate backend hosting from V3.5 requirements.
 - Record dataset lineage, source references, local SHA-256 hashes, schema/count checks, license evidence, feature discrepancies, and the unresolved rights blocker.
-- Record the Mendeley v1 business-customer dataset as a separate replacement candidate, with its CC BY 4.0 metadata, published file checksum, schema mismatch, and incomplete byte/privacy/underlying-rights review.
+- Record the Mendeley v1 CSV as the owner-confirmed historical original C.R.A.M. dataset; independently verify its local SHA-256 against the published hash; document its actual schema, row/target counts, missingness, duplicate checks, feature mismatch, CC BY 4.0 attribution, and unresolved personal-data/underlying-rights questions. Keep it distinct from the current 3,333-row champion training files.
 - Add a local read-only dataset verifier. Block both training entry points from downloading, reading for training, or writing derived model artifacts until rights are resolved.
 - Keep the existing production champion and metadata unchanged.
 - Update npm/Python dependency findings and CI evidence. LightGBM is an optional local benchmark dependency; Pillow remains a local Matplotlib dependency with an unresolved no-fix advisory. Neither appears in the Vercel runtime manifest.
@@ -25,6 +25,6 @@ On 2026-12-27 the Preview URL reported by the latest Vercel check was accessible
 ## Remaining release review
 
 - Repeat the synthetic API smoke on the exact final source commit's Preview.
-- Create/review a pull request from v2-final-development to main. Keep it unmerged until reviewed.
+- Keep existing PR #1 from v2-final-development to main open and unmerged until reviewed.
 - Keep dataset retraining blocked unless authoritative rights are established.
 - Do not merge to main or promote Preview to Production without explicit approval.

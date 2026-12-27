@@ -14,11 +14,11 @@
 | Local FastAPI integration | **Verified locally and in CI** | Authenticated loopback adapter is used by E2E and container checks. No separate FastAPI production host is part of V3.5. |
 | Customer database | **Out of scope** | No customer persistence is required. PostgreSQL was removed from V3.5 objectives. |
 | Local MLflow | **Verified** | Synthetic tracking, artifact, registry, and alias checks pass. Hosted MLflow is optional and not a release blocker. No hosted service was provisioned. |
-| Dataset provenance and integrity | **Current data verified locally; candidate review incomplete** | Kaggle still reports Unknown and its source/use rights remain unresolved. Mendeley v1 is documented as a separate replacement candidate with CC BY 4.0 metadata and a published file checksum; downloaded-byte, content, privacy, and underlying-rights review remain open. |
+| Dataset provenance and integrity | **Historical source and supplied file verified; current model rights remain blocked** | The project owner identifies Mendeley v1 as the historical original C.R.A.M. dataset; the supplied CSV matches its published hash and has a completed schema/quality review. The 3,333-row champion files are different and not traced to it; their associated Kaggle listing reports Unknown. Mendeley personal-data and underlying-rights questions remain open. |
 | Retraining and derived-model uploads | **Blocked** | Both training entry points are guarded. The existing production champion and metadata remain unchanged. |
 | Docker verification | **Passed in CI** | Exact closeout CI run 52007727961 passed the backend/container job. Docker is unavailable locally. |
 | Playwright teardown | **Passed in exact-source CI** | Run 52007727961 passed browser integration; previous Windows run passed 15/15 with clean process shutdown. |
-| Preview and PR | **Preview smoke passed; PR pending** | Current branch Preview loaded anonymously; health, model metadata, and one synthetic score passed. The approved PR will be opened after the latest docs commit passes all five CI jobs. |
+| Preview and PR | **PR #1 open; unmerged** | The prior Preview smoke loaded anonymously and health, model metadata, and one synthetic score passed. This documentation update must receive exact-source CI and a repeated Preview check; no authentication control is being changed. |
 | Security findings | **Mostly remediated; two local advisories remain** | Vercel runtime manifests and npm audit are clear. LightGBM moved to an optional local benchmark requirements file; Pillow is still required transitively by local Matplotlib. Both advisories have no listed fix. |
 
 ## Confirmed branch and CI evidence
@@ -28,7 +28,7 @@
 - GitHub Actions run [52001452126](https://github.com/danygam123/churnMLPredictor/actions/runs/52001452126) passed the Python, frontend, backend/container, local-MLflow, and browser-integration jobs on source commit 039db38.
 - GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on d1d24be. Vercel reports that Preview deployment complete.
 - On 2026-12-27, the Preview URL reported by the latest Vercel check loaded anonymously. `/api/health`, `/api/models`, and one synthetic Quick Form score request succeeded. No Vercel access-control setting changed.
-- No PR was open at the last GitHub API check. No merge to main or production promotion has occurred.
+- PR #1 is open from v2-final-development to main and remains unmerged. No merge to main or production promotion has occurred.
 
 ## Current local closeout results
 
@@ -42,15 +42,15 @@
 
 The exact Kaggle metadata record returns licenseName Unknown, owner reference becksddf, version 1, last update 2017-09-25, empty description, and empty file list. The historical root training script points at two Google Drive IDs whose HEAD response lengths match the local files. The O'Reilly companion page identifies similarly named BigML-hosted Orange Telecom CSVs, but metadata-only HEAD requests returned 403. None of this establishes a chain of title or a dataset/model-use grant.
 
-The Mendeley v1 record at DOI `10.17632/nrb55gr66h.1` is a separate business-customer replacement candidate; it is not evidence that the current data source has been identified. Mendeley reports a single CSV, file-level CC BY 4.0 metadata, and a published SHA-256. The actual file bytes were blocked from download in this review, so no local digest or content-quality checks are available. The described identifiers, named account-manager field, and location fields require privacy and rights review before any training.
+The project owner confirms the Mendeley v1 record at DOI `10.17632/nrb55gr66h.1` is the original historical C.R.A.M. source. The supplied `Baza customer Telecom v2.csv` is 543,753 bytes and matches the published SHA-256 exactly. It has 8,453 rows and 14 columns, no malformed or exact duplicate rows, target counts of 7,904 No / 549 Yes, and documented missingness in combined CRM/segment, ZIP, inactive/suspended subscriber counts, and ARPU. The `KA_name` field is populated, PIDs repeat, and no raw values are recorded here. Its schema and business-customer label do not match the 3,333-row champion files or 13 consumer features; no reproducible mapping or split is present. The current champion files remain associated with a Kaggle listing whose license reports Unknown. Mendeley displays CC BY 4.0, but privacy and underlying-rights questions remain open.
 
 The local verifier passed with the recorded SHA-256 hashes and found 3,333 rows, 20 raw columns, 483 churn outcomes, no nulls, and no duplicate rows. It records the known one-cent raw-to-serving charge differences. Training scripts stop before reading/downloading training data or writing model artifacts. No data file was altered or newly fetched.
 
 ## Current sequence
 
-1. Obtain the actual Mendeley v1 CSV through the ordinary public download flow and independently verify the published SHA-256; complete schema, quality, privacy, and underlying-rights review before considering any candidate training.
-2. Keep the original Kaggle `Unknown` rights blocker and both training guards in place.
-3. Recheck CI and the Preview smoke on the final source commit, then open the approved pull request from v2-final-development to main.
+1. Resolve the Mendeley file's populated name field, business/CRM identifiers, and billing-location privacy and underlying-rights questions with authoritative evidence. Do not use its identifier, name, or ZIP fields in any future model.
+2. Preserve the Kaggle `Unknown` rights blocker for the current 3,333-row champion files and both training guards. Do not retrain until rights are established and a separate evaluation plan is approved.
+3. Recheck CI and the Preview smoke on the final source commit and update existing PR #1 from v2-final-development to main.
 4. Keep the pull request unmerged and do not promote to Production without separate approval.
 
 ## Cost and scope decisions

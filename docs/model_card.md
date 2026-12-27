@@ -11,9 +11,13 @@ clearance.
 ## Data and inputs
 
 The existing V2 champion is a HistGradientBoosting pipeline trained on 3,333
-records from one telecom research dataset whose Kaggle metadata reports its
-license as `Unknown`. Rights for new training and derived-model distribution
-have not been established. It uses 13 customer details: account
+records from the current local split files. A Kaggle listing investigated for
+those files reports license `Unknown`; their source/use rights and lineage
+remain unresolved. The project owner identifies the Mendeley v1 business
+customer CSV as the original historical C.R.A.M. dataset, and its file hash is
+verified, but its different schema and row count do not trace it to the
+current champion. Rights for new training and derived-model distribution have
+not been established. The champion uses 13 customer details: account
 length, two plan indicators, voicemail messages, call minutes/calls across day,
 evening and night, international minutes/calls, and customer-service calls.
 Usage charges are derived by the preserved preprocessing pipeline.
@@ -51,8 +55,9 @@ levels are heuristics.
 
 ## Limitations
 
-- One dataset with a narrow population and time coverage; upstream rights and
-  source identity remain unresolved.
+- Current champion files have unresolved upstream lineage and rights. The
+  separately identified Mendeley historical source has unresolved personal
+  data and underlying-rights questions and is not the champion's training file.
 - The raw charge columns differ from the serving charge formulas by one cent in
   a documented subset of cells. See the V3.5 provenance report.
 - A score can be less dependable when several inputs are missing or invalid.
