@@ -18,7 +18,7 @@ For the latest Preview associated with the release branch:
 4. If Vercel Deployment Protection returns 401, use the account's authorized Vercel access path. Do not add a bypass token to source, browser-visible configuration, or CI.
 5. Record the exact URL, commit, route results, and any remaining access blocker in the release handoff.
 
-The closeout Preview for commit d1d24be is Deployment Protection-gated. Anonymous GET / returned Vercel's Login page with HTTP 200; GET /api/health and /api/models returned login HTML instead of API JSON; a synthetic POST /api/score returned HTTP 401. A successful Vercel status alone does not prove function-level behavior. Run protected function checks only through an authorized Vercel access path.
+On 2026-12-27 the [Preview URL reported by the latest Vercel check](https://churn-ml-predictor-git-v2-fin-23d28c-dannygam220-2268s-projects.vercel.app/) loaded without sign-in. Anonymous `GET /api/health` returned `{"status":"ready","model_loaded":true,"model":"HistGradientBoosting (Default)"}`; `GET /api/models` returned the served model metadata; and one synthetic Quick Form submission returned a score. No protection setting or access control was changed. The earlier login/401 observation was from a prior check and is not current for this Preview URL. Repeat these checks against the exact final Preview URL after any new branch push; do not infer Preview results from the Vercel deployment status alone.
 
 ## Local setup and checks
 

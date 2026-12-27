@@ -85,3 +85,13 @@ To ensure probabilities output by C.R.A.M. can be trusted as true operational ri
 - [x] **Threshold selection documented**: Optimal business threshold selected via validation cost framework ($C_{FN}=\$500, C_{FP}=\$50$).
 - [x] **Final model selected & evaluated**: Independent test evaluation verified without data leakage.
 - [x] **Artifacts saved**: Exported to `models/champion_churn_model.joblib` and `models/model_metadata.json`.
+
+---
+
+## 6. Mendeley replacement candidate — not evaluated
+
+The Mendeley Data v1 record at DOI `10.17632/nrb55gr66h.1` is a separately published business-customer dataset. It is not established as the original source for the current 3,333-row dataset. Its record and per-file information show CC BY 4.0, but the actual CSV bytes have not been downloaded and independently hashed; privacy and underlying-rights review is also incomplete. See [V3.5 dataset provenance](V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md) for the Mendeley-reported file checksum and access limitation.
+
+No candidate model or metrics are reported. The described fields and churn-label definition do not match the current champion's 13 consumer call-usage and plan inputs. This candidate cannot be evaluated as a drop-in replacement or compared directly to the existing champion on the same task. The production model, preprocessing pipeline, input features, and decision behavior remain unchanged.
+
+If the actual file becomes available and passes the rights and privacy review, evaluate it only in a separately versioned business-customer research pipeline. Verify actual file SHA-256, headers, row/target counts, missingness, duplicates, ranges, and label semantics; exclude PID, CRM PID, account-manager names, and geographic identifiers from features; split by business customer to prevent leakage; fit preprocessing on training folds only; and compare candidates on an untouched, stratified holdout using PR-AUC, ROC-AUC, churn precision/recall/F1, confusion matrix, calibration, uncertainty, prevalence, and supported subgroup results. Any resulting metrics describe the Mendeley business-customer population and do not establish transfer to the current champion's consumer population. No training or model artifact upload is permitted before that gate is cleared.

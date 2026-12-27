@@ -10,20 +10,21 @@
 - Keep authenticated FastAPI as local/CI integration support and local MLflow as the default tracking workflow.
 - Remove PostgreSQL and separate backend hosting from V3.5 requirements.
 - Record dataset lineage, source references, local SHA-256 hashes, schema/count checks, license evidence, feature discrepancies, and the unresolved rights blocker.
+- Record the Mendeley v1 business-customer dataset as a separate replacement candidate, with its CC BY 4.0 metadata, published file checksum, schema mismatch, and incomplete byte/privacy/underlying-rights review.
 - Add a local read-only dataset verifier. Block both training entry points from downloading, reading for training, or writing derived model artifacts until rights are resolved.
 - Keep the existing production champion and metadata unchanged.
 - Update npm/Python dependency findings and CI evidence. LightGBM is an optional local benchmark dependency; Pillow remains a local Matplotlib dependency with an unresolved no-fix advisory. Neither appears in the Vercel runtime manifest.
-- Document the exact Vercel Preview deployment and its Deployment Protection limitation.
+- Document the Preview health, model-metadata, and synthetic scoring smoke evidence.
 
 ## Verification record
 
 GitHub Actions run 52007727961 passed all five jobs on d1d24be: Python, frontend, backend/container, local MLflow, and browser integration. Local Python/backend/frontend/build, provenance, local MLflow, compile, npm audit, and pip check results are recorded in V3_5_TEST_REPORT.md.
 
-The Vercel status reports deployment completion. Anonymous Preview function checks were blocked by Vercel Login/401 responses; they are not counted as API passes.
+On 2026-12-27 the Preview URL reported by the latest Vercel check was accessible anonymously. Health, model metadata, and one synthetic score request succeeded. No Vercel settings or Production deployment changed.
 
 ## Remaining release review
 
-- Complete a synthetic API smoke through an authorized Vercel Preview access path.
+- Repeat the synthetic API smoke on the exact final source commit's Preview.
 - Create/review a pull request from v2-final-development to main. Keep it unmerged until reviewed.
 - Keep dataset retraining blocked unless authoritative rights are established.
 - Do not merge to main or promote Preview to Production without explicit approval.

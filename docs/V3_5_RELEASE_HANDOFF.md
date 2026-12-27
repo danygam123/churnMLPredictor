@@ -10,7 +10,7 @@ The existing Vercel Next.js application and same-origin Python functions remain 
 
 ## Dataset and model
 
-The local provenance verifier passed hashes, byte lengths, schema, row counts, target balance, null/duplicate checks, serving feature metadata, and the known raw-to-serving charge discrepancy. Kaggle metadata for the candidate dataset reports Unknown; source identity and training/model distribution rights remain unresolved. The older root download/trainer and V2 trainer are both guarded. No remote data was downloaded, no model was retrained, and no derived artifact was written or uploaded. The existing production champion and metadata remain unchanged.
+The local provenance verifier passed hashes, byte lengths, schema, row counts, target balance, null/duplicate checks, serving feature metadata, and the known raw-to-serving charge discrepancy. The original Kaggle candidate still reports `Unknown`; its source identity and training/model distribution rights remain unresolved. The Mendeley v1 record is a separate replacement candidate, not an identified original. Its record and per-file metadata show CC BY 4.0 and a published checksum, but the actual file bytes, content, privacy, and underlying rights remain unverified. The older root download/trainer and V2 trainer are both guarded. No candidate model was retrained or uploaded, and the existing production champion and metadata remain unchanged.
 
 Full evidence and the limitations are in [V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md](V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md).
 
@@ -22,7 +22,7 @@ GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/
 
 ## Preview and branch review
 
-Vercel reports deployment completion for d1d24be. Anonymous GET / returned Vercel's Login page with HTTP 200. GET /api/health and /api/models returned Vercel Login HTML instead of API JSON, and a synthetic POST /api/score returned 401. Deployment Protection prevents function-level validation without an authorized Vercel access path. A status check alone is not sufficient.
+On 2026-12-27 the Preview URL reported by the latest Vercel check loaded anonymously. `/api/health` returned ready JSON, `/api/models` returned the served model metadata, and one default synthetic Quick Form score request completed. No authentication bypass or access-control change was used. Repeat the smoke against the exact final source commit's Preview; these checks do not change or verify Production.
 
 At the last GitHub API check, no pull request was open. The branch is prepared for a PR from v2-final-development to main after exact-commit CI and Preview review. Do not merge or promote to Production without explicit approval.
 

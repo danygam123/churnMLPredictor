@@ -1,10 +1,10 @@
 # C.R.A.M. V3.5 Engineering Audit
 
-**Updated:** 2026-12-26 UTC
+**Updated:** 2026-12-27 UTC
 
 ## Executive finding
 
-The current V3.5 branch preserves the existing Vercel production application and champion. The added FastAPI service is for local/CI integration, PostgreSQL is out of scope, and local MLflow is supported. The principal unresolved data issue is rights: Kaggle metadata for the candidate source reports Unknown, and the available lineage does not establish source identity or model-use permissions. Dataset verification stays in V3.5; training and derived-model uploads remain blocked.
+The current V3.5 branch preserves the existing Vercel production application and champion. The added FastAPI service is for local/CI integration, PostgreSQL is out of scope, and local MLflow is supported. The original 3,333-row source remains unidentified; Kaggle metadata reports Unknown. The Mendeley v1 dataset is documented separately as a replacement candidate, not as the original. Its record/file metadata show CC BY 4.0, but actual bytes, content, privacy, and underlying-rights review remain open. Dataset verification stays in V3.5; training and derived-model uploads remain blocked.
 
 ## Architecture and data flow
 
@@ -20,6 +20,8 @@ The local CSVs are split across two historical Google Drive IDs referenced in ro
 
 The local verifier passed the recorded SHA-256 hashes, sizes, schema, row counts, target counts, no-null/no-duplicate checks, serving features, and metadata consistency. It also records source charge values that are one cent above serving formula values in 84 day, 62 evening, 58 night, and 13 international charge cells. The cause is not established. Local checks prove integrity and internal consistency only.
 
+The Mendeley version-1 file listing reports one CSV, 543,753 bytes, and published SHA-256 `36509d631e29a70e4a6e01c0deef42f47d35c112ea29d94b21b67b0a2e26c523`. The CSV bytes were not obtained, so this checksum was not independently verified and no Mendeley row/schema/quality report is available. Its documented business-customer fields do not match the existing 13 consumer inputs; it is not a drop-in candidate.
+
 Both model-training entry points are now guarded. The legacy root download flag and V2 trainer stop before downloading/reading training data, fitting a model, or writing artifacts. No new dataset was fetched. The production champion and its metadata remain unchanged.
 
 ## Dependency security review
@@ -34,16 +36,17 @@ Both model-training entry points are now guarded. The legacy root download flag 
 
 The current Windows worktree passed root Python (140), FastAPI backend (24), Vitest (26), TypeScript, Next build, dataset verification, compile, local MLflow, npm audit, and pip check. The Python suites produced 5,562 and 330 warnings respectively, mostly dependency/runtime deprecations. Details and scope limits are in [V3_5_TEST_REPORT.md](V3_5_TEST_REPORT.md).
 
-GitHub Actions run [52007727961](https://github.com/danygam123/churnMLPredictor/actions/runs/52007727961) passed all five jobs on closeout commit d1d24be: Python, frontend, backend/container, local MLflow, and browser integration. The earlier Windows Playwright run passed 15/15; the current closeout edits were not followed by another local browser run, but exact-source browser CI passed.
+GitHub Actions run [52009305784](https://github.com/danygam123/churnMLPredictor/actions/runs/52009305784) passed all five jobs on documentation commit ace1e4e: Python, frontend, backend/container, local MLflow, and browser integration. The additional provenance and Preview documentation changes will receive a new run before PR creation. The earlier Windows Playwright run passed 15/15.
 
 ## Vercel Preview and production
 
-The GitHub Vercel status for d1d24be reports deployment completion. On the exact Preview, GET / returned Vercel's Login page with HTTP 200; GET /api/health and /api/models returned the same login HTML instead of API JSON; synthetic POST /api/score returned HTTP 401. Deployment Protection prevented function-level validation. Existing production synthetic smoke results were successful before this closeout edit. No Production settings, traffic, or model files changed.
+The Preview URL in the latest Vercel check was opened anonymously on 2026-12-27. The app loaded; `/api/health` returned ready JSON, `/api/models` returned the serving model metadata, and one synthetic Quick Form submission completed. No Vercel access-control setting changed. This verifies those Preview paths only; Production settings, traffic, and model files were not changed.
 
 ## Release boundary
 
 - Keep new infrastructure spending at $0.
 - Do not create a separate FastAPI host, PostgreSQL database, or customer persistence layer.
 - Do not train or upload/register derived model artifacts until rights are established.
-- Rerun CI and inspect the exact Preview for the final commit.
+- Keep Mendeley v1 separate from the unidentified original; verify downloaded bytes and privacy/rights before considering its own research pipeline.
+- Inspect the Preview URL for the final source commit after the docs update and confirm the same health/model/score smoke paths.
 - Prepare a PR from v2-final-development to main. Keep it unmerged until reviewed; production promotion is separate.
