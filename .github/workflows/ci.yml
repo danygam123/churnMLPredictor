@@ -13,8 +13,8 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
           cache: pip
@@ -29,8 +29,8 @@ jobs:
       run:
         working-directory: vercel-app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -44,14 +44,40 @@ jobs:
     runs-on: ubuntu-latest
     needs: [python, frontend]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: python -m pip install -r requirements.txt -r vercel-app/backend/requirements.txt
       - run: python -m pip check
       - run: python -m pytest -q vercel-app/backend/tests
       - run: docker build -f vercel-app/Dockerfile -t cram-api:ci .
+      - name: Smoke-test the built container
+        env:
+          CRAM_API_TOKEN: cram-ci-smoke-token
+        run: |
+          docker run --detach --name cram-api-ci --publish 127.0.0.1:8000:8000 --env CRAM_API_TOKEN=cram-ci-smoke-token cram-api:ci
+          trap 'docker rm --force cram-api-ci >/dev/null 2>&1 || true' EXIT
+          docker inspect --format 'ImageID={{.Image}} User={{.Config.User}}' cram-api-ci
+          test "$(docker inspect --format '{{.Config.User}}' cram-api-ci)" = "10001:10001"
+          test "$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' cram-api-ci | grep -c '^PORT=8000$')" -eq 1
+          test "$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' cram-api-ci | grep -c '^CRAM_REQUIRE_AUTH=true$')" -eq 1
+          python scripts/verify_container.py
+          docker stop --time 10 cram-api-ci >/dev/null
+          test "$(docker inspect --format '{{.State.Status}}' cram-api-ci)" = "exited"
+          docker rm cram-api-ci >/dev/null
+          trap - EXIT
+
+  local-mlflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r requirements.txt -r requirements-mlops.txt
+      - run: python -m pip check
+      - run: python scripts/verify_local_mlflow.py
 
   browser-integration:
     runs-on: ubuntu-latest
@@ -60,16 +86,16 @@ jobs:
       run:
         working-directory: vercel-app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: vercel-app/package-lock.json
-      - run: python -m pip install -r ../requirements.txt
+      - run: python -m pip install -r ../requirements.txt -r backend/requirements.txt
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build

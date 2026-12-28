@@ -4,8 +4,10 @@ services:
       context: .
       dockerfile: vercel-app/Dockerfile
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
+      CRAM_REQUIRE_AUTH: "true"
+      CRAM_API_TOKEN: "${CRAM_API_TOKEN:?Set CRAM_API_TOKEN in your shell before starting Compose}"
       CRAM_ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
       CRAM_ANALYST_TIMEOUT_SECONDS: "12"
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}

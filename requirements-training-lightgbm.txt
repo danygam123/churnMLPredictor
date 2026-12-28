@@ -1,0 +1,6 @@
+# Optional historical benchmark candidate only.
+# LightGBM 4.7.0 currently has no fixed release listed for CVE-2026-92786.
+# Do not install this optional dependency unless the local training benchmark
+# is explicitly needed and input/model files are trusted. Current V3.5 data
+# rights block any retraining on the existing dataset.
+lightgbm==4.7.0

@@ -5,7 +5,7 @@
       "maxDuration": 30
     },
     "api/**/*.py": {
-      "includeFiles": "{model_metadata.json,random_forest_model.joblib,model_features.py,_engine.py,ml/*.py,models/*,public/sample_customers.csv}"
+      "includeFiles": "{model_metadata.json,random_forest_model.joblib,model_features.py,_engine.py,_fastapi_proxy.py,ml/*.py,models/*,public/sample_customers.csv}"
     }
   }
 }

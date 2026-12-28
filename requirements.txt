@@ -3,16 +3,16 @@
 # Streamlit and its exclusive dependencies were removed when the Streamlit UI
 # was retired in favor of the deployed Next.js + Vercel Python application.
 joblib==1.5.3
-anyio==4.14.1
+anyio==4.14.2
 attrs==26.1.0
 cachetools==7.1.4
-certifi==2026.6.17
+certifi==2026.11.20
 charset-normalizer==3.4.7
 click==8.4.2
 cloudpickle==3.1.2
 colorama==0.4.6
 gitdb==4.0.12
-GitPython==3.1.50
+GitPython==3.2.1
 h11==0.16.0
 httptools==0.8.0
 idna==3.18
@@ -20,14 +20,13 @@ iniconfig==2.3.1
 Jinja2==3.1.6
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
-lightgbm==4.7.0
 MarkupSafe==3.0.3
 matplotlib==3.11.2
 narwhals==2.22.1
 numpy==2.5.0
 packaging==26.2
 pandas==3.0.3
-pillow==12.2.0
+pillow==13.0.0
 pluggy==1.7.0
 protobuf==7.35.1
 Pygments==2.21.0
@@ -51,6 +50,6 @@ httpx==0.29.0
 uvicorn==0.54.0
 typing_extensions==4.16.0
 tzdata==2026.2
-urllib3==2.7.0
+urllib3==2.8.1
 websockets==16.0
 xgboost==3.4.1

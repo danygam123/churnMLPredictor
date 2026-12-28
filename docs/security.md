@@ -46,6 +46,16 @@ later exposed to the public internet, configure HTTPS, service authentication,
 rate limiting, access control, and a durable secret store before routing user
 traffic. No such external infrastructure is created here.
 
+For local V3.5 integration, FastAPI requires a synthetic bearer credential
+using `CRAM_REQUIRE_AUTH=true` and `CRAM_API_TOKEN`. The Python handler proxy
+reads `CRAM_FASTAPI_TOKEN` only in its local server process and forwards it to
+`CRAM_FASTAPI_UPSTREAM_URL`; the browser never sees it. The proxy is disabled
+when the upstream variable is absent. Prediction, model, metrics, and analysis
+routes require authentication; health routes remain available for local
+readiness. No hosted FastAPI service is approved under the $0 constraint.
+The Docker Compose service also requires `CRAM_API_TOKEN` and binds only to
+`127.0.0.1:8000`; its health route remains reachable locally without a token.
+
 ## Dependencies
 
 The root Python requirements and frontend package lock are pinned. CI runs

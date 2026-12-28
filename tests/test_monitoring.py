@@ -129,8 +129,19 @@ def test_model_registry_alias_rejects_missing_or_unready_versions():
         set_model_alias(3, client=client)
 
 
-def test_mlflow_opt_in_fails_with_actionable_message_when_optional_package_is_missing():
+def test_mlflow_opt_in_fails_with_actionable_message_when_optional_package_is_missing(monkeypatch):
+    import builtins
+
     from ml.experiment_tracking import log_training_run
+
+    real_import = builtins.__import__
+
+    def import_without_mlflow(name, *args, **kwargs):
+        if name == "mlflow" or name.startswith("mlflow."):
+            raise ImportError("simulated optional MLflow dependency missing")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", import_without_mlflow)
 
     with pytest.raises(RuntimeError, match="requirements-mlops.txt"):
         log_training_run(

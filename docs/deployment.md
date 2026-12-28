@@ -1,74 +1,23 @@
 # Deployment
 
-## Production Vercel application
+## Canonical production application
 
-Vercel's project root remains `vercel-app/`. The existing Next.js frontend and
-Python functions remain the production deployment. The Python functions load
-the packaged model, serve same-origin `/api/*` routes, and process requests in
-memory. The repository's Vercel Git integration remains responsible for
-preview/production builds. CI validates readiness but does not deploy, push, or
-change Vercel settings.
+The existing Vercel project remains the production application. Its project root is vercel-app, with the Next.js frontend and same-origin Python functions. Production settings, traffic, and the champion model are outside this V3.5 release branch's deployment scope.
 
-The current product uses the 4 MB CSV and 10,000-row limits. It does not write
-files to persistent Vercel storage or depend on a persistent Python process. An
-80-customer benchmark reference is bundled for the new monitoring route.
+The FastAPI app is a local and CI integration adapter. It is not deployed as a separate production API. The product has no customer database or persistent upload/prediction records; PostgreSQL is outside V3.5 scope. Local MLflow remains available for development and CI. Hosted MLflow is optional only if its plan is verified as $0 with no payment method and authorized account access.
 
-## Local API and frontend
+## Branch and Preview path
 
-```powershell
-# From repository root
-python -m pip install -r requirements.txt
-python -m pip install -r requirements-mlops.txt  # optional, only for MLflow
+The release branch is v2-final-development; main is the Production branch. GitHub Actions validates the code and container but does not deploy. Vercel Git integration creates Preview deployments for branch changes.
 
-# Terminal 1: local FastAPI backend
-Set-Location vercel-app
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+The Preview URL reported by the latest Vercel check was opened anonymously on 2026-12-27. The app loaded; `GET /api/health` returned JSON with `status: ready` and `model_loaded: true`; `GET /api/models` returned the served HistGradientBoosting model and its artifact hash; and the Quick Form completed one synthetic score request. No Vercel login or protection bypass was used, and no access setting changed. These are Preview smoke checks only; they do not change or verify Production. Do not merge or promote without explicit approval.
 
-# Terminal 2: Next.js frontend
-Set-Location vercel-app
-$env:NEXT_PUBLIC_CRAM_API_BASE_URL = "http://127.0.0.1:8000"
-npm ci
-npm run dev
-```
+## Local integration and verification
 
-Use `docker compose up --build` from the repository root to run the backend
-container locally. It does not containerize or replace the Vercel frontend.
+Use [V3_5_INFRASTRUCTURE_SETUP.md](V3_5_INFRASTRUCTURE_SETUP.md) for authenticated loopback FastAPI, Next.js, Playwright, and local MLflow setup. Run [scripts/verify_dataset_provenance.py](../scripts/verify_dataset_provenance.py) to check the local research files without downloading or training.
 
-For local Gemini narration, provide `GEMINI_API_KEY` to the FastAPI process
-using a local, ignored `.env` or host environment. The key is not a browser
-variable. Facts-only mode needs no key.
+Both training entry points are guarded because dataset and model-use rights are unresolved. No new model artifact should be generated or uploaded while this gate remains blocked.
 
-## Optional MLflow
+## Cost and environment
 
-Install `requirements-mlops.txt`. Training is offline and expects the two
-ignored files under `data/raw/`. Track an evaluated run and register it as a
-candidate with:
-
-```powershell
-Set-Location vercel-app
-python -m ml.train --log-mlflow
-```
-
-By default the tracking backend is a local SQLite file `mlflow.db` at the
-repository root and artifacts are local. To use a remote tracking server,
-configure `MLFLOW_TRACKING_URI` in the training environment. Never use uploaded
-customer data for experiment tracking.
-
-Registered models are not automatically promoted. After reviewing held-out
-results, manually approve and select a version:
-
-```powershell
-python -m ml.model_registry --version 2 --alias champion --approve
-```
-
-This MLflow alias does not hot-swap the deployed Vercel artifact. Production
-model changes require a reviewed artifact change and Vercel deployment.
-
-## Deployment boundary
-
-No separate public FastAPI host, PostgreSQL, MLflow server, observability SaaS,
-credentials or paid plan changes were configured. If a long-running/durable
-backend becomes necessary, keep the Next.js frontend on Vercel and provision a
-separate service only after selecting a host, authentication, storage, and cost
-model. Current Vercel Python functions can continue serving the app for bounded
-inference and analysis requests.
+No new billing, paid service, trial, or cloud database is required. The Vercel project remains the existing service. Keep secrets server-side and local-only values out of browser variables. The variables in .env.example are optional development settings; hosted MLflow is not required for V3.5 closeout.

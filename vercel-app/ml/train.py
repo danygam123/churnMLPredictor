@@ -2,12 +2,12 @@
 
 Implements Steps 3.1 through 3.6 of the V2 Development Blueprint:
 - Leak-free preprocessing with ColumnTransformer & Pipeline
-- Systematic benchmarking of 10+ model configurations:
+- Systematic benchmarking of up to 11 model configurations:
   * Baseline DummyClassifier
   * Logistic Regression (unweighted & balanced)
   * Random Forest (unweighted & balanced)
   * XGBoost (unweighted & scale_pos_weight)
-  * LightGBM (unweighted & balanced)
+  * Optional LightGBM (unweighted & balanced)
   * HistGradientBoosting (unweighted & balanced)
 - Class imbalance investigation
 - Explicit business cost framework threshold optimization ($C_FN=$500, $C_FP=$50)
@@ -27,11 +27,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 import joblib
-import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import sklearn
 import xgboost as xgb
+try:
+    import lightgbm as lgb
+except ImportError:  # Optional local benchmark; kept out of the default environment.
+    lgb = None
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
@@ -75,6 +78,17 @@ DOCS_DIR = REPO_ROOT / "docs"
 TEST_SIZE = 0.20
 RANDOM_STATE = 42
 CV_FOLDS = 5
+# The current dataset's license and downstream model-use rights are unresolved.
+# Change this only with a reviewed, documented rights determination.
+DATASET_TRAINING_RIGHTS_VERIFIED = False
+
+
+def _require_dataset_training_rights() -> None:
+    if not DATASET_TRAINING_RIGHTS_VERIFIED:
+        raise PermissionError(
+            "Training is blocked: dataset rights are unresolved. See "
+            "docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md."
+        )
 
 
 def sha256(path: Path) -> str:
@@ -86,6 +100,7 @@ def sha256(path: Path) -> str:
 
 
 def load_raw_dataset() -> Tuple[pd.DataFrame, pd.Series, Dict[str, str]]:
+    _require_dataset_training_rights()
     paths = [RAW_DIR / "churn-80.csv", RAW_DIR / "churn-20.csv"]
     for p in paths:
         if not p.exists():
@@ -157,28 +172,31 @@ def get_model_candidates(imbalance_ratio: float) -> Dict[str, Tuple[Any, bool]]:
             ),
             False,
         ),
-        "LightGBM (Default)": (
-            lgb.LGBMClassifier(
-                n_estimators=150,
-                max_depth=6,
-                learning_rate=0.08,
-                random_state=RANDOM_STATE,
-                verbose=-1,
-            ),
-            False,
-        ),
-        "LightGBM (Balanced)": (
-            lgb.LGBMClassifier(
-                n_estimators=150,
-                max_depth=6,
-                learning_rate=0.08,
-                class_weight="balanced",
-                random_state=RANDOM_STATE,
-                verbose=-1,
-            ),
-            False,
-        ),
     }
+    if lgb is not None:
+        candidates.update({
+            "LightGBM (Default)": (
+                lgb.LGBMClassifier(
+                    n_estimators=150,
+                    max_depth=6,
+                    learning_rate=0.08,
+                    random_state=RANDOM_STATE,
+                    verbose=-1,
+                ),
+                False,
+            ),
+            "LightGBM (Balanced)": (
+                lgb.LGBMClassifier(
+                    n_estimators=150,
+                    max_depth=6,
+                    learning_rate=0.08,
+                    class_weight="balanced",
+                    random_state=RANDOM_STATE,
+                    verbose=-1,
+                ),
+                False,
+            ),
+        })
     return candidates
 
 
@@ -188,6 +206,7 @@ def run_benchmark(
     imbalance_ratio: float,
 ) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Pipeline]]:
     """Runs 5-fold Stratified Cross-Validation on the training set for all candidates."""
+    _require_dataset_training_rights()
     candidates = get_model_candidates(imbalance_ratio)
     cv = StratifiedKFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE)
     benchmark_results: Dict[str, Dict[str, Any]] = {}
@@ -337,6 +356,11 @@ def main() -> None:
     parser.add_argument("--log-mlflow", action="store_true", help="Log and register this run as a candidate in local or configured MLflow.")
     args = parser.parse_args()
 
+    try:
+        _require_dataset_training_rights()
+    except PermissionError as exc:
+        parser.error(str(exc))
+
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -472,7 +496,7 @@ def main() -> None:
             "pandas": pd.__version__,
             "joblib": joblib.__version__,
             "xgboost": xgb.__version__,
-            "lightgbm": lgb.__version__,
+            **({"lightgbm": lgb.__version__} if lgb is not None else {}),
         },
     }
 

@@ -34,6 +34,7 @@ from ml.analyst import (
     answer_question,
     get_api_key,
 )
+from _fastapi_proxy import proxy_if_configured
 
 
 def analyst_status() -> Dict[str, Any]:
@@ -94,12 +95,16 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if proxy_if_configured(self):
+            return
         try:
             self._send(200, analyst_status())
         except Exception:
             self._send(200, {"status": "ready", "provider": {"configured": False}, "model": False})
 
     def do_POST(self) -> None:
+        if proxy_if_configured(self):
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 4_500_000:

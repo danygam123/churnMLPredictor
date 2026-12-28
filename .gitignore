@@ -4,6 +4,7 @@ data/raw/*.csv
 mlflow.db
 mlruns/
 mlartifacts/
+.local/
 /benchmark-results.json
 /.playwright-browsers/
 .env

@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from model_features import FEATURES, INPUT_FEATURES, build_model_matrix
+from _fastapi_proxy import proxy_if_configured
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +84,8 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if proxy_if_configured(self):
+            return
         if parse_qs(urlparse(self.path).query).get("view") == ["stats"]:
             importance = {feature: float(MODEL.feature_importances_[FEATURES.index(feature)]) for feature in FEATURES}
             for charge, formula in METADATA["charge_formulas"].items():
@@ -97,6 +100,8 @@ class handler(BaseHTTPRequestHandler):
         self._send(200, {"status": "ready", "model": "C.R.A.M."})
 
     def do_POST(self) -> None:
+        if proxy_if_configured(self):
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 4_500_000:

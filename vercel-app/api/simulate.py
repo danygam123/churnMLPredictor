@@ -23,6 +23,7 @@ from _engine import (
     json_safe,
     thresholds_from_payload,
 )
+from _fastapi_proxy import proxy_if_configured
 from ml.risk_intelligence import classify_risk
 from ml.simulation import simulate_scenario
 
@@ -78,9 +79,13 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        if proxy_if_configured(self):
+            return
         self._send(200, {"status": "ready", "engine": "what-if scenario simulation"})
 
     def do_POST(self) -> None:
+        if proxy_if_configured(self):
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length <= 0 or length > 4_500_000:

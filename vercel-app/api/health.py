@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import json
+import os
 from http.server import BaseHTTPRequestHandler
 
 from _engine import EngineError, get_predictor, json_safe
+from _fastapi_proxy import proxy_if_configured
 
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
+        if proxy_if_configured(self):
+            return
         try:
+            if os.environ.get("CRAM_REQUIRE_AUTH", "false").strip().lower() in {"1", "true", "yes"} and not os.environ.get("CRAM_API_TOKEN"):
+                raise EngineError("The analysis service is not configured.")
             predictor = get_predictor()
             status, payload = 200, {
                 "status": "ready",

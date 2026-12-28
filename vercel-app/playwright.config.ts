@@ -8,6 +8,7 @@ import path from "path";
 //   3. a small proxy so the browser sees one origin with /api/* routed to Python.
 const python = process.env.PYTHON ?? (process.platform === "win32" ? path.join("..", "venv", "Scripts", "python.exe") : "python3");
 const pythonReady = `${JSON.stringify(python)} tests/e2e/pyserver.py`;
+const externallyManagedServers = process.env.CRAM_E2E_EXTERNAL_SERVERS === "1";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -21,7 +22,11 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  webServer: [
+  // The npm test:e2e wrapper starts each service directly and shuts it down
+  // through its stdin control channel. On Windows, Playwright 1.65's managed
+  // webServer teardown synchronously invokes taskkill, which is denied in
+  // some managed runner environments and leaves teardown waiting forever.
+  webServer: externallyManagedServers ? [] : [
     {
       command: pythonReady,
       url: "http://127.0.0.1:8600/api/score",

@@ -11,6 +11,7 @@ import time
 import os
 import importlib
 import math
+import hmac
 from collections import defaultdict, deque
 from threading import Lock
 from typing import Any, Dict, List, Optional
@@ -117,6 +118,31 @@ class RequestMetrics:
             }
 
 
+class RequestRateLimit:
+    """Process-local ceiling for the single trusted service caller."""
+
+    def __init__(self) -> None:
+        self._lock = Lock()
+        self._window: deque[float] = deque()
+
+    def allow(self, limit: int, now: Optional[float] = None) -> bool:
+        if limit <= 0:
+            return True
+        current = time.monotonic() if now is None else now
+        cutoff = current - 60
+        with self._lock:
+            while self._window and self._window[0] <= cutoff:
+                self._window.popleft()
+            if len(self._window) >= limit:
+                return False
+            self._window.append(current)
+            return True
+
+
+def _auth_required() -> bool:
+    return os.environ.get("CRAM_REQUIRE_AUTH", "false").strip().lower() in {"1", "true", "yes"}
+
+
 class RequestBodyLimitMiddleware:
     """Bound request bodies at the ASGI receive boundary, including chunked bodies."""
 
@@ -167,10 +193,14 @@ class RequestBodyLimitMiddleware:
 
 
 metrics = RequestMetrics()
+rate_limit = RequestRateLimit()
 app = FastAPI(
     title="C.R.A.M. V3 API",
     version="3.0.0",
     description="Validated customer churn scoring and monitoring over the preserved C.R.A.M. model.",
+    docs_url=None if _auth_required() else "/docs",
+    redoc_url=None if _auth_required() else "/redoc",
+    openapi_url=None if _auth_required() else "/openapi.json",
 )
 app.add_middleware(
     CORSMiddleware,
@@ -194,6 +224,32 @@ async def observe_request(request: Request, call_next):
 
     started = time.perf_counter()
     try:
+        protected_path = request.url.path not in {"/health", "/api/health"}
+        if protected_path and _auth_required():
+            expected = os.environ.get("CRAM_API_TOKEN", "")
+            scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
+            if not expected:
+                response = JSONResponse(status_code=503, content={"error": "The analysis service is not configured."})
+                return response
+            if scheme.lower() != "bearer" or not hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8")):
+                response = JSONResponse(
+                    status_code=401,
+                    content={"error": "Authentication is required."},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+                return response
+            try:
+                limit = int(os.environ.get("CRAM_RATE_LIMIT_PER_MINUTE", "120"))
+            except ValueError:
+                limit = 120
+            limit = max(0, min(limit, 10_000))
+            if not rate_limit.allow(limit):
+                response = JSONResponse(
+                    status_code=429,
+                    content={"error": "Request rate limit exceeded."},
+                    headers={"Retry-After": "60"},
+                )
+                return response
         response = await call_next(request)
         return response
     finally:
@@ -237,6 +293,8 @@ def _payload(model: BaseModel) -> Dict[str, Any]:
 
 @app.get("/health", tags=["operations"])
 def health() -> Dict[str, Any]:
+    if _auth_required() and not os.environ.get("CRAM_API_TOKEN"):
+        raise HTTPException(status_code=503, detail={"error": "The analysis service is not configured."})
     try:
         predictor = get_predictor()
     except EngineError as error:

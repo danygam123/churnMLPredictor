@@ -75,8 +75,8 @@ cd vercel-app
 npm install
 npm run build
 npm run start          # Next.js on :3000
-# the Python endpoints run as Vercel functions in deployment; the full local
-# parity harness (Next + engine + proxy) is exercised by the Playwright suite:
+# The approved zero-cost full-stack check starts authenticated FastAPI,
+# server-side Vercel-handler proxy adapters, Next.js, and Playwright locally:
 npm run test:e2e
 ```
 
@@ -100,10 +100,15 @@ The V3 architecture and local implementation report are in
 The independent post-implementation audit, verification results, performance
 investigation, and deployment plan are in
 [`docs/V3_POST_IMPLEMENTATION_AUDIT.md`](docs/V3_POST_IMPLEMENTATION_AUDIT.md).
-Vercel remains the production frontend and serverless API runtime. The new
-FastAPI service is currently a local adapter for development and tests; it has
-not been deployed to external infrastructure. The report records verification,
-performance measurements, and deployment prerequisites.
+Vercel remains the production frontend and serverless API runtime. FastAPI is
+used as an authenticated local adapter for development and tests; it is not a
+separate production service. V3.5 preserves the deployed Vercel architecture,
+uses no customer database, and keeps MLflow local by default. See
+[`docs/V3_5_ZERO_COST_ARCHITECTURE.md`](docs/V3_5_ZERO_COST_ARCHITECTURE.md)
+for the current design and cost boundary. See the
+[`V3_5_ARCHITECTURE.md`](docs/V3_5_ARCHITECTURE.md),
+[`V3_5_DEPLOYMENT_GUIDE.md`](docs/V3_5_DEPLOYMENT_GUIDE.md), and
+[`V3_5_RELEASE_NOTES.md`](docs/V3_5_RELEASE_NOTES.md) for closeout details.
 
 ## AI Analyst configuration
 
@@ -113,25 +118,28 @@ Vercel environment variable. The key is read server-side only, is never
 returned to the browser, and requests send only column names, dataset
 metadata, and aggregate computed facts — never raw rows or identifiers.
 
-## Rebuild and evaluate the model
+## Dataset provenance and training gate
 
-The training script uses the two CSV files referenced by the Colab notebook.
-From the project root, run:
+The local training CSVs have recorded SHA-256 hashes and are checked by
+`scripts/verify_dataset_provenance.py`. Activate the project's Python
+environment, then run that read-only check from the repository root with:
 
 ```powershell
-python train_model.py --download
+python scripts/verify_dataset_provenance.py
 ```
 
-The CSV files are kept under `data/raw/` and ignored by git. The script
-reserves one 20% stratified test set with seed 42, compares the selected
-Random Forest against a majority-class baseline, reports churn
-precision/recall/F1 plus ROC-AUC and PR-AUC, then refits the model on all rows
-for the app. It writes `random_forest_model.joblib` and `model_metadata.json`.
-The metadata records the source-file checksums, split, metrics, model
-parameters, and package versions.
-
-The held-out metrics estimate performance on this telecom dataset. They do not
-show that the model generalizes to other industries or customer populations.
+The project owner identifies the Mendeley v1 CSV as the original historical
+C.R.A.M. dataset; its local SHA-256 matches the published file hash. That
+business-customer file is not the 3,333-row dataset behind the current champion:
+the hashes, row count, and schema differ, and no reproducible transformation or
+split connects them. A Kaggle listing investigated for the current champion
+files reports license `Unknown`, so rights for training and distributing new
+derived model weights remain unresolved. Do not run a download or retraining
+workflow or publish derived artifacts until the applicable rights are
+established. The existing production champion and its historical evaluation
+remain unchanged. See
+[`docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md`](docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md)
+for lineage evidence, hash records, quality checks, and the unresolved blocker.
 
 ## Prediction semantics
 
@@ -143,7 +151,9 @@ show that the model generalizes to other industries or customer populations.
   training data and are disclosed per customer; predictions with several
   unknown details are flagged as less dependable.
 - The interface uses 13 customer facts; usage-charge fields are derived from
-  minutes using the dataset's per-minute rates.
+  minutes using the serving feature builder's per-minute rates. The raw
+  research files have a documented one-cent discrepancy in some charge cells;
+  see the provenance record.
 
 ## Phase history
 
