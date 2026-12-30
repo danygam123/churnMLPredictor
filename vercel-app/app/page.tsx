@@ -26,14 +26,16 @@ import RetentionView from "./views/RetentionView";
 import SimulationView from "./views/SimulationView";
 import AnalystView from "./views/AnalystView";
 import MonitoringView from "./views/MonitoringView";
+import IndustryStudioView from "./views/IndustryStudioView";
 
-type View = "Predict" | "Portfolio" | "Customers" | "Retention Strategies" | "Simulation Lab" | "AI Analyst" | "Monitoring & quality" | "Model performance" | "Project info";
+type View = "Predict" | "Industry studio" | "Portfolio" | "Customers" | "Retention Strategies" | "Simulation Lab" | "AI Analyst" | "Monitoring & quality" | "Model performance" | "Project info";
 type Message = { role: "assistant" | "user"; text: string };
 type Prediction = { score: number; label: string; estimatedFields: string[]; riskBand: string; signals?: { name: string; change: number }[] };
 type Importance = { name: string; value: number }[];
 
 const NAV: { name: View; icon: string }[] = [
   { name: "Predict", icon: "◉" },
+  { name: "Industry studio", icon: "◎" },
   { name: "Portfolio", icon: "◈" },
   { name: "Customers", icon: "☰" },
   { name: "Retention Strategies", icon: "✚" },
@@ -334,6 +336,7 @@ export default function Home() {
 
   const pageCopy: Record<View, [string, string, string]> = {
     Predict: ["CUSTOMER WORKSPACE", "Customer risk", "Describe a customer in your own words and get an instant score."],
+    "Industry studio": ["MULTI-INDUSTRY INTELLIGENCE", "Industry studio", "Review customer profiles or run bounded analysis on an uploaded dataset."],
     Portfolio: ["PORTFOLIO OVERVIEW", "Portfolio at a glance", "Load a customer list and see risk, patterns, and predictions."],
     Customers: ["CUSTOMER DATABASE", "Explore customers", "Search and open any customer for its score and explanation."],
     "Retention Strategies": ["RETENTION REVIEW", "Who to review first", "Simple rule-based reminders, sorted by priority."],
@@ -401,6 +404,7 @@ export default function Home() {
         </form><aside className="surface panel form-aside"><div className="project-icon">✧</div><h2 className="subhead">Good to know</h2><p className="muted">Unknown details use typical values from the training data and are clearly labeled in the result.</p><div className="form-aside-stat"><span>Prediction cutoff</span><strong>50%</strong></div><div className="form-aside-stat"><span>Inputs used</span><strong>13 details</strong></div><div className="note-card" style={{ marginTop: 16 }}>A research estimate — not a guarantee, and not for real customer decisions.</div></aside></div>}
       </>}
 
+      {view === "Industry studio" && <IndustryStudioView />}
       {view === "Portfolio" && <PortfolioView portfolio={portfolio} filters={filters} onFilters={setFilters} uploadBusy={uploadBusy} uploadError={uploadError} onFile={(event) => void handleUpload(event)} onLoadSample={() => void loadSample()} onExportSummary={() => void exportSummary()} exportBusy={exportBusy} onNavigate={(next) => setView(next as View)} />}
       {view === "Customers" && <CustomersView portfolio={portfolio} filters={filters} onFilters={setFilters} onUseAsBaseline={(row) => { setSimBaseline({ profile: Object.fromEntries(FIELDS.map((field) => [field, row[field] ?? null])) as Profile, source: `Customer ${row["Customer ID"]}` }); setView("Simulation Lab"); }} />}
       {view === "Retention Strategies" && <RetentionView portfolio={portfolio} filters={filters} />}

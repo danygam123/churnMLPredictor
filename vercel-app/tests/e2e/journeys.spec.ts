@@ -239,9 +239,9 @@ test("13 settings adjust bands and clear the session", async ({ page }) => {
   await page.getByRole("button", { name: "Reset to defaults" }).click();
   await expect(page.locator(".side-dataset-card")).toContainText("Med ≥ 0.08");
 
-  await page.locator(".side-clear").click();
-  await expect(page.getByText("No dataset is loaded.")).toBeVisible();
+  await page.locator("#settings").getByRole("button", { name: /Clear session data/ }).click();
   await expect(page.locator(".side-dataset-card")).toHaveCount(0);
+  await expect(page.getByText("No dataset is loaded.")).toBeVisible();
 });
 
 // 14. V3 monitoring uses the real Python handler and reports data signals.
@@ -309,4 +309,66 @@ test("15 local FastAPI proxy keeps credentials server-side and checks auth/batch
   expect(batch.status).toBe(200);
   const batchBody = await batch.json();
   expect(batchBody.predictions).toHaveLength(2);
+});
+
+// 16. V4 individual-customer flow selects an industry, reviews fields, and
+//     invokes the actual UCI banking model through the Python handler.
+test("16 industry studio scores a reviewed banking campaign profile", async ({ page }) => {
+  await page.goto("/");
+  await nav(page, "Industry studio").click();
+  await expect(page.locator(".studio-model-note")).toContainText(/rights unresolved|preserved champion/i);
+  await page.getByLabel("Industry").selectOption("banking");
+  await page.getByLabel("Customer description").fill("A customer with a recorded campaign contact history.");
+  await page.getByRole("button", { name: "Extract structured profile" }).click();
+  await expect(page.getByRole("spinbutton", { name: "Campaign contact day of month" })).toBeVisible();
+
+  await page.getByLabel("Campaign contact channel").selectOption("cellular");
+  await page.getByLabel("Campaign contact month").selectOption("may");
+  await page.getByRole("spinbutton", { name: "Campaign contact day of month" }).fill("15");
+  await page.getByRole("spinbutton", { name: "Contacts in current campaign" }).fill("2");
+  await page.getByRole("spinbutton", { name: "Days since previous campaign contact" }).fill("-1");
+  await page.getByRole("spinbutton", { name: "Prior campaign contacts" }).fill("0");
+  await page.getByLabel("Previous campaign outcome").selectOption("unknown");
+
+  await page.getByRole("button", { name: "Run industry analysis" }).click();
+  const result = page.locator(".studio-result");
+  await expect(result).toContainText("term deposit adoption", { timeout: 30_000 });
+  await expect(result).toContainText("% probability");
+  await expect(result).toContainText(/not a credit|not a lending/i);
+  await expect(result).toContainText("Held-out test context");
+});
+
+// 17. V4 uploads a non-sensitive fixture and renders group-rate results from
+//     the real bounded dataset-analysis operation.
+test("17 industry studio computes mapped rates from an uploaded CSV", async ({ page }) => {
+  await page.goto("/");
+  await nav(page, "Industry studio").click();
+  await page.getByLabel("Analysis").selectOption("dataset");
+  const csv = [
+    "Plan,Churn,Spend",
+    "Monthly,Yes,10",
+    "Monthly,Yes,20",
+    "Monthly,Yes,30",
+    "Annual,No,40",
+    "Annual,No,50",
+    "Annual,No,60",
+  ].join("\n");
+  await page.locator("#industry-csv").setInputFiles({
+    name: "synthetic-segment-check.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv, "utf-8"),
+  });
+  await expect(page.getByText("synthetic-segment-check.csv")).toBeVisible();
+  await page.getByLabel("Outcome / target column").selectOption("Churn");
+  await page.getByLabel("Segment / comparison column").selectOption("Plan");
+  await page.getByLabel("Positive target value (optional)").fill("Yes");
+  await page.getByLabel("Question").fill("Which groups have the highest churn?");
+  await page.getByRole("button", { name: "Run approved analysis" }).click();
+
+  const result = page.locator(".studio-result");
+  await expect(result).toContainText("compare_target_rate_by_group", { timeout: 30_000 });
+  await expect(result).toContainText("Monthly");
+  await expect(result).toContainText("100.0%");
+  await expect(result).toContainText("Annual");
+  await expect(result).toContainText("0.0%");
 });

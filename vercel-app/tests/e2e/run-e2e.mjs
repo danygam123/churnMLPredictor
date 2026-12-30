@@ -89,6 +89,7 @@ try {
 
   const pythonServer = launch("Vercel handler proxy", python, [path.join("tests", "e2e", "pyserver.py")], fastapiEnv);
   await waitUntilReady(pythonServer, "http://127.0.0.1:8600/api/score", 60_000);
+  await waitUntilReady(pythonServer, "http://127.0.0.1:8609/api/intelligence", 10_000);
 
   const nextServer = launch("Next.js", process.execPath, [path.join("tests", "e2e", "next-server.mjs")]);
   await waitUntilReady(nextServer, "http://127.0.0.1:3000/", 240_000);

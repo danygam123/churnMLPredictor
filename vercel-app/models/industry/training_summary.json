@@ -1,0 +1,11 @@
+{
+  "generated_at_utc": "2026-12-30T19:43:43.825321+00:00",
+  "trained_models": [
+    "banking_term_deposit_adoption",
+    "retail_repeat_purchase_90d"
+  ],
+  "not_trained": {
+    "telecommunications": "The existing production champion is preserved; lineage rights for its historical training files remain unresolved.",
+    "saas": "No suitable real-world, rights-cleared SaaS customer-level outcome dataset was verified. Synthetic practice data is not treated as real-world validation."
+  }
+}
