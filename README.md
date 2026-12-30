@@ -46,6 +46,32 @@ Five CSV export families are supported: customer predictions, per-customer
 SHAP explanations, retention recommendations, the portfolio analytics summary,
 and global feature importance.
 
+## V4 multi-industry development
+
+The V4 development branch adds an **Industry studio** with separate customer
+schemas, deterministic text extraction, editable profiles, verified model
+cards, and bounded CSV analysis. The V4 status is intentionally visible by
+industry:
+
+- Telecommunications keeps the existing champion and behavior. Its training
+  lineage and rights remain unresolved, so it was not retrained.
+- Banking has an evaluated **term-deposit adoption** research model from UCI
+  Bank Marketing. It does not predict attrition or credit outcomes, and its
+  held-out recall at the displayed 0.5 threshold is 18.15%.
+- Retail has an evaluated **90-day repeat-purchase** research model from one
+  historical UK retailer. It is not churn or customer lifetime value.
+- SaaS profile and dataset analysis are available. Prediction is unavailable
+  because the reviewed synthetic practice datasets do not establish
+  real-world SaaS outcomes.
+
+V4 architecture, data provenance, model cards, privacy boundaries, test steps,
+and the current release status are documented in
+[`docs/V4_ARCHITECTURE.md`](docs/V4_ARCHITECTURE.md),
+[`docs/V4_DATASET_PROVENANCE_AND_MODEL_CARDS.md`](docs/V4_DATASET_PROVENANCE_AND_MODEL_CARDS.md),
+[`docs/V4_API_PRIVACY_AND_SECURITY.md`](docs/V4_API_PRIVACY_AND_SECURITY.md),
+[`docs/V4_TESTING_DEPLOYMENT_AND_LIMITATIONS.md`](docs/V4_TESTING_DEPLOYMENT_AND_LIMITATIONS.md),
+and [`docs/V4_COMPLETION_REPORT.md`](docs/V4_COMPLETION_REPORT.md).
+
 ## Repository layout
 
 ```
