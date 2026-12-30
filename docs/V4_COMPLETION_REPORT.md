@@ -18,8 +18,13 @@ term-deposit campaign uptake rather than attrition, retail predicts a narrow
 champion's exact training-file rights remain unresolved, and SaaS has no
 rights-cleared real-world outcome model. The dataset analyst is a grounded,
 single-request fixed-operation assistant rather than a multi-turn analyst.
-No V4 preview, V4 pull request, or Production deployment has been provider
-confirmed. The existing Production application was not changed.
+The branch is published with an open, unmerged [V4 pull request
+#2](https://github.com/danygam123/churnMLPredictor/pull/2). Its Vercel Preview
+is ready and the Industry Studio, registry API, banking scoring, and retail
+scoring were observed working with synthetic inputs. Three GitHub Actions
+checks were still queued at the last status read; Vercel Preview deployment and
+feedback checks succeeded. The existing Production application was not
+changed.
 
 ## Implemented architecture and behavior
 
@@ -154,17 +159,18 @@ training environment and out of the Vercel direct requirements. `.gitignore`
 now ignores all `data/raw/` training files.
 
 The working branch is `codex/cram-v4-platform`, based on the repository's
-local development history. `origin/main` and the existing remote branch were
-inspected; no existing V3.5 PR was open when checked. The working tree also
-contains a user-owned, untracked `infra/deferred/` tree. It is intentionally
-excluded from this V4 change.
-
-At the time this report was written, the V4 branch had not yet been pushed,
-the dedicated pull request did not exist, and no V4 Preview had been
-provider-confirmed. Production remains the existing application at
+local development history. It is pushed to `origin` and has the open, unmerged
+[C.R.A.M. V4 pull request #2](https://github.com/danygam123/churnMLPredictor/pull/2).
+The Vercel Preview URL observed for the branch is
+<https://churn-ml-predictor-git-codex-d3042f-dannygam220-2268s-projects.vercel.app/>.
+Its Industry Studio registry and API loaded, and synthetic banking and retail
+profiles returned the expected model results. On the last GitHub status read,
+the Python, frontend, and local-MLflow Actions jobs were queued; the Vercel
+Preview deployment and Vercel Preview Comments checks had succeeded. Remote CI
+is therefore not yet complete. Production remains the existing application at
 <https://churn-ml-predictor.vercel.app/>; no V4 Production deployment was
-attempted. Branch push/CI/preview and PR status must be updated only from
-provider-confirmed evidence.
+attempted. The working tree also contains a user-owned, untracked
+`infra/deferred/` tree. It is intentionally excluded from this V4 change.
 
 ## Release-gate assessment
 
@@ -184,14 +190,14 @@ provider-confirmed evidence.
 | Conversational analyst with real tool execution | Partial | Fixed-operation, grounded single-turn analyst works; no multi-turn context or flexible conversational tool selection. |
 | Explainability and recommendations | Partial | Reference sensitivities and qualified review prompts; not causal and not available as every requested industry technique. |
 | Model and dataset version management | Implemented for new artifacts | Model IDs/versions, source metadata, metrics, and artifact hashes. No V4 telecom artifact. |
-| Frontend integration and responsive layout | Implemented locally | Integrated Industry Studio and UI tests; no provider Preview verification. |
+| Frontend integration and responsive layout | Implemented and Preview verified | Industry Studio, registry API, and synthetic banking and retail scoring were observed in the Vercel Preview. |
 | Unit and integration tests | Passed locally | Python and Vitest results above. |
 | End-to-end tests | Passed locally | 17 Playwright journeys passed against local app/API harness. |
 | Security validation | Partial | Request boundaries and dependency checks documented; moderate Pillow advisory has no fix listed; full Vercel transitive audit incomplete; no auth/tenant boundary. |
 | Performance validation | Local smoke only | Bounded local measurements; no deployed Preview runtime measurement. |
 | Documentation | Implemented locally | README and five V4 reports, including this report. |
-| Git integration and dedicated V4 PR | Not complete | Branch exists locally; push and PR were not yet confirmed at report time. |
-| Verified V4 Preview | Not complete | No V4 provider deployment URL/checks confirmed. |
+| Git integration and dedicated V4 PR | Complete, unmerged | Branch is pushed and [PR #2](https://github.com/danygam123/churnMLPredictor/pull/2) is open. Three GitHub Actions checks remained queued at the last status read. |
+| Verified V4 Preview | Verified | Vercel Preview loaded; registry, banking score, and retail score were exercised with synthetic inputs. |
 | Production publication | Not complete | Must remain gated; existing Production was not modified. |
 
 ## Next release gates
@@ -205,12 +211,11 @@ provider-confirmed evidence.
    explicitly named predictions.
 4. Run and record a complete resolved production dependency audit and recheck
    CVE-2026-137940 for an upstream fix.
-5. Push this branch, run remote CI, create the dedicated V4 pull request, and
-   verify its exact Vercel Preview URL and API workflows.
+5. Finish and review remote CI on the open V4 pull request.
 6. Reassess every release gate against the Preview. Production may only be
    considered after the product, dataset-rights, security, budget, and
    deployment gates are satisfied.
 
-**Final classification: V4 INCOMPLETE.** Local engineering and tests are
-substantial, but key industry targets, full dependency verification, V4 PR,
-Preview, and Production publication remain outstanding.
+**Final classification: V4 INCOMPLETE.** The V4 PR is open and the Preview has
+been verified, but key industry targets, complete dependency verification,
+and remote CI remain outstanding. Production publication is still gated.
