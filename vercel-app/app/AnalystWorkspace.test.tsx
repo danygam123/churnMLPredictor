@@ -21,7 +21,7 @@ describe("chat-first workspace", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ industries: [] }), { status: 200 })));
     const user = userEvent.setup();
     render(<AnalystWorkspace/>);
-    expect(screen.getByRole("heading", { name: /Customer intelligence, in focus/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Customer intelligence" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Ask C.R.A.M." })).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "Explore samples" })[0]);
     const dialog = screen.getByRole("dialog");

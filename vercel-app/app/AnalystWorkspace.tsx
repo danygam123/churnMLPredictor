@@ -3,7 +3,6 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { postJson } from "@/lib/portfolio";
 import { Answer, Chart, Dataset, DatasetProfile, Entry, Field, findTask, keyFor, Message, Profile, prompts, Registry, Result, samples, Scored, Session, Task } from "@/lib/workspace";
-import { WorkspaceBackdrop } from "./WorkspaceBackdrop";
 
 const paths: Record<string, string> = {
   spark: "M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z",
@@ -26,7 +25,7 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name] || paths.spark} /></svg>;
 }
 function Mark() {
-  return <svg className="cr-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#55e2b5"/><path d="M9 24l7-8 6 5 9-12M9 30h22" fill="none" stroke="#123c32" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"/><circle cx="30" cy="10" r="2.5" fill="#123c32"/></svg>;
+  return <svg className="cr-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#176b60"/><path d="M9 24l7-8 6 5 9-12M9 30h22" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 const message = (role: Message["role"], text: string, extra: Partial<Message> = {}): Message => ({ id: uid(), role, text, ...extra });
@@ -40,19 +39,19 @@ function WorkspaceHero({ registry }: { registry: Registry | null }) {
   const metric = featured?.model_card?.test_metrics?.pr_auc;
   const validMetric = typeof metric === "number" && Number.isFinite(metric);
   return <section className="cr-hero" aria-labelledby="workspace-title">
-    <WorkspaceBackdrop/>
     <div className="cr-hero-inner">
       <div className="cr-hero-copy">
-        <div className="cr-eyebrow"><span/> ANALYST WORKSPACE</div>
-        <h1 id="workspace-title">Customer intelligence,<br className="cr-break"/> in focus.</h1>
-        <p>Explore customer behavior, predictions, and the factors behind them.</p>
+        <div className="cr-eyebrow"><span/> Analyst workspace</div>
+        <h1 id="workspace-title">Customer intelligence</h1>
+        <p>Explore customer behavior, review predictions, and examine the factors behind them.</p>
       </div>
       {validMetric && <div className="cr-hero-metric">
-        <div className="cr-metric-label"><span className="cr-live-dot"/> FEATURED BENCHMARK</div>
+        <div className="cr-metric-label">Research benchmark</div>
         <strong>{metric.toFixed(3)}</strong>
         <span>Telecom churn · PR-AUC</span>
         <div className="cr-metric-track" aria-hidden="true"><i style={{ width: Math.min(100, Math.max(0, metric * 100)) + "%" }}/></div>
-        <small>Held-out research result</small>
+        <div className="cr-metric-scale" aria-hidden="true"><span>0</span><span>1</span></div>
+        <small>Held-out test result</small>
       </div>}
     </div>
   </section>;
@@ -330,11 +329,11 @@ export default function AnalystWorkspace() {
     <aside className={"cr-sidebar " + (mobileNav ? "is-open" : "")}>
       <div className="cr-brand"><Mark/><div><strong>C.R.A.M.</strong><span>Customer intelligence</span></div></div>
       <button className="cr-new" onClick={newSession}><Icon name="plus" size={18}/> New conversation</button>
-      <div className="cr-side-label">WORKSPACE</div>
+      <div className="cr-side-label">Workspace</div>
       <button className="cr-side-link active" onClick={() => { setPanel(null); setMobileNav(false); composer.current?.focus(); }}><Icon name="chat" size={18}/> Analyst chat</button>
       <button className="cr-side-link" onClick={openSamples}><Icon name="grid" size={18}/> Sample datasets</button>
       <button className="cr-side-link" onClick={() => { setPendingFile(null); fileInput.current?.click(); setMobileNav(false); }}><Icon name="upload" size={18}/> Import CSV</button>
-      <div className="cr-side-label cr-history-label">CONVERSATIONS</div>
+      <div className="cr-side-label cr-history-label">Conversations</div>
       <div className="cr-history">{sessions.filter(s => s.messages.length).map(s => <button key={s.id} className={"cr-history-item " + (s.id === active ? "selected" : "")} onClick={() => chooseSession(s.id)}><Icon name="chat" size={15}/><span>{s.title}</span></button>)}
         {!sessions.some(s => s.messages.length) && <p className="cr-history-empty">Your conversations will appear here.</p>}</div>
       <div className="cr-side-footer"><span className="cr-avatar">C</span><div><strong>Research workspace</strong><small>Session only</small></div></div>
@@ -349,7 +348,7 @@ export default function AnalystWorkspace() {
           {landing ? <div className="cr-landing">
             <WorkspaceHero registry={registry}/>
             <div className="cr-landing-content">
-            <div className="cr-section-heading"><div className="cr-section-icon"><Icon name="spark" size={20}/></div><div><h2>Ask the analyst</h2><p>Start with a question or explore a workflow.</p></div></div>
+            <div className="cr-section-heading"><div><h2>Ask the analyst</h2><p>Start with a question or explore a workflow.</p></div></div>
             {composerBox}
             <div className="cr-prompt-label">Explore a starting point</div>
             <div className="cr-prompts">{prompts.map(p => <button key={p.title} onClick={() => void execute(p.text)}><span className="cr-prompt-icon"><Icon name={p.icon} size={20}/></span><span>{p.title}</span><b>↗</b></button>)}</div>

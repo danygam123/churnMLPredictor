@@ -11,7 +11,7 @@ async function capture(page: import("@playwright/test").Page, name: string) {
 
 test("chat-first landing presents the composer and documented samples", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Customer intelligence, in focus/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Customer intelligence" })).toBeVisible();
   await expect(page.getByText("Telecom churn · PR-AUC")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Ask C.R.A.M." })).toBeVisible();
   await expect(page.getByRole("button", { name: /Analyze a customer/ })).toBeVisible();

@@ -8,9 +8,9 @@ The chat-first product and three-industry workflows are implemented and locally 
 
 ## Product changes
 
-### Illuminated workspace redesign
+### Research workspace redesign
 
-The workspace uses an 8-pixel spacing scale and four text sizes of 12, 16, 24, and 48 pixels. The full-width landing hero places an original illuminated surface behind the workspace introduction and a glass card for the featured held-out benchmark. The benchmark is read from the model registry. It is omitted if the result is unavailable.
+The workspace uses a restrained ink palette, a teal accent, and a consistent spacing and type scale. The landing view pairs the workspace introduction with a labeled held-out benchmark and its 0–1 scale. The benchmark is read from the model registry and omitted if unavailable. The visual refinement draws on [Unslop by Damir Sokolovsky](https://heydamir.design/unslop), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Prediction cards lead with the model output. The dataset overview leads with the record count and groups supporting quality measures beneath it. The chat, sample library, CSV import, and analytical panels remain available on desktop and mobile.
 
