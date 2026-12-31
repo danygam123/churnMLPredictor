@@ -8,6 +8,16 @@ The chat-first product and three-industry workflows are implemented and locally 
 
 ## Product changes
 
+### Illuminated workspace redesign
+
+The workspace uses an 8-pixel spacing scale and four text sizes of 12, 16, 24, and 48 pixels. The full-width landing hero places an original illuminated surface behind the workspace introduction and a glass card for the featured held-out benchmark. The benchmark is read from the model registry. It is omitted if the result is unavailable.
+
+Prediction cards lead with the model output. The dataset overview leads with the record count and groups supporting quality measures beneath it. The chat, sample library, CSV import, and analytical panels remain available on desktop and mobile.
+
+Local browser screenshots show the [desktop workspace](images/v4-illuminated-workspace.png), [mobile workspace](images/v4-illuminated-mobile.png), and [dataset tools](images/v4-glass-dataset.png). They were captured from the local build.
+
+The visual update passed TypeScript, the production build, 28 frontend tests, and six local Chromium journeys.
+
 The landing page centers on the analyst composer, suggested questions, CSV import, and a documented sample library. A session conversation list lets users return to earlier work while the page remains open.
 
 Individual analysis routes a request to a task, extracts a reviewable profile, and calls the registered model. Users can correct fields, recompute, and ask contextual follow-ups. Missing values remain visible. Model preprocessing handles missing inputs when a task has enough observed fields.

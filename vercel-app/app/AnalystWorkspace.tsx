@@ -3,6 +3,7 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { postJson } from "@/lib/portfolio";
 import { Answer, Chart, Dataset, DatasetProfile, Entry, Field, findTask, keyFor, Message, Profile, prompts, Registry, Result, samples, Scored, Session, Task } from "@/lib/workspace";
+import { WorkspaceBackdrop } from "./WorkspaceBackdrop";
 
 const paths: Record<string, string> = {
   spark: "M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z",
@@ -34,6 +35,29 @@ const splitKey = (key: string) => { const [industry, task_id] = key.split("/"); 
 const label = (task: Task | undefined, key: string) => task?.fields.find(f => f.key === key)?.label || key.replaceAll("_", " ");
 const format = (value: number, kind: string) => kind === "regression" ? "£" + value.toLocaleString(undefined, { maximumFractionDigits: 2 }) : (value * 100).toFixed(1) + "%";
 
+function WorkspaceHero({ registry }: { registry: Registry | null }) {
+  const featured = findTask(registry, "telecommunications/iranian_telecom_churn").task;
+  const metric = featured?.model_card?.test_metrics?.pr_auc;
+  const validMetric = typeof metric === "number" && Number.isFinite(metric);
+  return <section className="cr-hero" aria-labelledby="workspace-title">
+    <WorkspaceBackdrop/>
+    <div className="cr-hero-inner">
+      <div className="cr-hero-copy">
+        <div className="cr-eyebrow"><span/> ANALYST WORKSPACE</div>
+        <h1 id="workspace-title">Customer intelligence,<br className="cr-break"/> in focus.</h1>
+        <p>Explore customer behavior, predictions, and the factors behind them.</p>
+      </div>
+      {validMetric && <div className="cr-hero-metric">
+        <div className="cr-metric-label"><span className="cr-live-dot"/> FEATURED BENCHMARK</div>
+        <strong>{metric.toFixed(3)}</strong>
+        <span>Telecom churn · PR-AUC</span>
+        <div className="cr-metric-track" aria-hidden="true"><i style={{ width: Math.min(100, Math.max(0, metric * 100)) + "%" }}/></div>
+        <small>Held-out research result</small>
+      </div>}
+    </div>
+  </section>;
+}
+
 function ProfileEditor({ task, profile, onChange, onScore, busy }: { task: Task; profile: Profile; onChange: (p: Profile) => void; onScore: () => void; busy: boolean }) {
   const [expanded, setExpanded] = useState(true);
   const change = (field: Field, value: Entry["value"]) => onChange({ ...profile, [field.key]: { value, status: value === null ? "unknown" : "explicit", origin: "user_reviewed" } });
@@ -62,9 +86,11 @@ function ResultCard({ result, task }: { result: Result; task?: Task }) {
   const scale = result.result_kind === "regression" ? 1 : 100;
   const max = Math.max(0.0001, ...(local?.attributions.map(a => Math.abs(a.value)) || []));
   return <section className="cr-card cr-result">
-    <div className="cr-card-heading"><span className="cr-icon-box"><Icon name="chart"/></span><div><small>MODEL OUTPUT</small><h3>{task?.label || "Customer prediction"}</h3></div></div>
+    {result.status === "scored" && value != null && <div className="cr-result-lead">
+      <span>MODEL OUTPUT</span><strong>{format(value, result.result_kind || "")}</strong>
+    </div>}
+    <div className="cr-card-heading"><span className="cr-icon-box"><Icon name="chart"/></span><div><h3>{task?.label || "Customer prediction"}</h3></div></div>
     {result.status === "scored" && value != null ? <>
-      <div className="cr-big-value">{format(value, result.result_kind || "")}</div>
       <p className="cr-muted">{result.prediction} · {result.missing_data?.observed}/{result.missing_data?.expected} fields provided</p>
       {local && <details className="cr-details"><summary>Local feature contributions</summary>
         <p className="cr-muted">Fixed reference {format(local.base_value, result.result_kind || "")}. Approximate Shapley values from 16 feature orders.</p>
@@ -321,14 +347,14 @@ export default function AnalystWorkspace() {
       <div className={"cr-body " + (panel ? "has-panel" : "")}>
         <main className="cr-chat">
           {landing ? <div className="cr-landing">
-            <div className="cr-hero-mark"><Icon name="spark" size={30}/></div>
-            <div className="cr-eyebrow"><span/> CUSTOMER INTELLIGENCE</div>
-            <h1>What would you like<br className="cr-break"/> to understand?</h1>
-            <p className="cr-intro">Your customer intelligence analyst. Understand churn, explore customer behavior, and uncover the factors behind retention.</p>
+            <WorkspaceHero registry={registry}/>
+            <div className="cr-landing-content">
+            <div className="cr-section-heading"><div className="cr-section-icon"><Icon name="spark" size={20}/></div><div><h2>Ask the analyst</h2><p>Start with a question or explore a workflow.</p></div></div>
             {composerBox}
             <div className="cr-prompt-label">Explore a starting point</div>
             <div className="cr-prompts">{prompts.map(p => <button key={p.title} onClick={() => void execute(p.text)}><span className="cr-prompt-icon"><Icon name={p.icon} size={20}/></span><span>{p.title}</span><b>↗</b></button>)}</div>
             <div className="cr-landing-actions"><button onClick={openSamples}><Icon name="grid" size={16}/> Explore sample data</button><span>·</span><button onClick={() => fileInput.current?.click()}><Icon name="upload" size={16}/> Import a CSV</button></div>
+            </div>
           </div> : <div className="cr-transcript" aria-live="polite">
             {session.taskKey && <div className="cr-context"><span className="cr-dot"/>{industry?.name} <b>·</b> {task?.label}</div>}
             {session.messages.map(m => <div className={"cr-message " + m.role} key={m.id}>

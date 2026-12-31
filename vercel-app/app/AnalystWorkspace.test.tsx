@@ -6,11 +6,22 @@ import AnalystWorkspace from "./AnalystWorkspace";
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("chat-first workspace", () => {
+  it("shows the featured metric from the registered held-out results", async () => {
+    const registry = { industries: [{
+      id: "telecommunications", name: "Telecommunications",
+      analysis_tasks: [{ id: "iranian_telecom_churn", model_card: { test_metrics: { pr_auc: 0.8948 } } }],
+    }] };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(registry), { status: 200 })));
+    render(<AnalystWorkspace/>);
+    expect(await screen.findByText("0.895")).toBeInTheDocument();
+    expect(screen.getByText("Telecom churn · PR-AUC")).toBeInTheDocument();
+  });
+
   it("welcomes the user and opens the attributed sample library", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ industries: [] }), { status: 200 })));
     const user = userEvent.setup();
     render(<AnalystWorkspace/>);
-    expect(screen.getByRole("heading", { name: /What would you like to understand/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Customer intelligence, in focus/ })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Ask C.R.A.M." })).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "Explore samples" })[0]);
     const dialog = screen.getByRole("dialog");

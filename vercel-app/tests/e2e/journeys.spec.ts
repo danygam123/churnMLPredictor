@@ -11,10 +11,11 @@ async function capture(page: import("@playwright/test").Page, name: string) {
 
 test("chat-first landing presents the composer and documented samples", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /What would you like to understand/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Customer intelligence, in focus/ })).toBeVisible();
+  await expect(page.getByText("Telecom churn · PR-AUC")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Ask C.R.A.M." })).toBeVisible();
   await expect(page.getByRole("button", { name: /Analyze a customer/ })).toBeVisible();
-  await capture(page, "v4-chat-landing.png");
+  await capture(page, "v4-illuminated-workspace.png");
   await page.getByRole("button", { name: "Explore samples" }).first().click();
   await expect(page.getByRole("dialog")).toContainText("UCI Iranian Churn");
   await expect(page.getByRole("dialog").getByRole("button")).toHaveCount(5);
@@ -26,7 +27,7 @@ test("sample workspace supports quality, comparisons, scoring and local explanat
   await page.getByRole("dialog").getByRole("button", { name: /Telecom churn/ }).click();
   await expect(page.getByRole("heading", { name: "Dataset tools" })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await capture(page, "v4-dataset-workspace.png");
+  await capture(page, "v4-glass-dataset.png");
   await expect(page.getByText("Sample research data", { exact: false }).first()).toBeVisible();
   await page.getByRole("button", { name: "Explore", exact: true }).click();
   await page.getByRole("button", { name: /Dataset summary/ }).click();
@@ -73,6 +74,7 @@ test("mobile layout keeps chat and navigation available", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByRole("textbox", { name: "Ask C.R.A.M." })).toBeVisible();
+  await capture(page, "v4-illuminated-mobile.png");
   await page.getByRole("button", { name: "Open navigation" }).click();
   await expect(page.getByRole("button", { name: "New conversation", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Close navigation" }).click();
