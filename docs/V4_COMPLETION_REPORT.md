@@ -44,8 +44,9 @@ The application processes CSV text for the request and keeps the selected file a
 - Frontend unit tests passed 29 tests. TypeScript and the production build passed.
 - Rebuild comparison reproduced the selected candidates and numeric test metrics for all five registered models. The three new artifact hashes matched. The two previously published artifacts retained their original bytes, while their rebuilt hashes differed.
 - Chromium passed 17 functional journeys, including the new telecom, banking, retail and SaaS paths. Two journeys were excluded from this local run.
-- The previous PR head `7da4a1f` had successful Python, frontend, browser, backend and local MLflow checks and a ready Preview. The new commit requires its own remote checks and Preview verification.
+- Commit `fa7a63e` completed the GitHub checks for Python, frontend, browser integration, backend and container, local MLflow and Vercel Preview Comments. Vercel reported a successful deployment.
+- An unauthenticated visit to the [branch Preview](https://churn-ml-predictor-git-codex-d3042f-dannygam220-2268s-projects.vercel.app/) reached the Vercel login page. The connected browser session failed, so the new Preview's application flows were not verified there. Local browser results do not establish live behavior.
 
 ## Release status
 
-The existing [PR #2](https://github.com/danygam123/churnMLPredictor/pull/2) remains open on `codex/cram-v4-platform`. The user-owned `infra/deferred/` directory remains excluded. Production has not been deployed. Release requires the remaining dataset and verification gates to be resolved.
+The existing [PR #2](https://github.com/danygam123/churnMLPredictor/pull/2) remains open on `codex/cram-v4-platform`. The user-owned `infra/deferred/` directory remains excluded. Production has not been deployed. Release requires the remaining dataset and verification gates to be resolved. An authorized Vercel session is needed to verify the new Preview's application flows.
