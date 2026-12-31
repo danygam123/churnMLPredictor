@@ -48,21 +48,29 @@ and global feature importance.
 
 ## V4 multi-industry development
 
-The V4 development branch adds an **Industry studio** with separate customer
-schemas, deterministic text extraction, editable profiles, verified model
-cards, and bounded CSV analysis. The V4 status is intentionally visible by
-industry:
+The **Industry studio** provides separate schemas, task selection, editable
+profiles, deterministic text extraction, model cards, and computed CSV analysis.
+The task finder suggests an industry and outcome for review. Follow-up questions
+can explain a result, identify missing fields, or apply a correction and rescore.
+Dataset follow-ups reuse the current mapping and uploaded file.
 
-- Telecommunications keeps the existing champion and behavior. Its training
-  lineage and rights remain unresolved, so it was not retrained.
-- Banking has an evaluated **term-deposit adoption** research model from UCI
-  Bank Marketing. It does not predict attrition or credit outcomes, and its
-  held-out recall at the displayed 0.5 threshold is 18.15%.
-- Retail has an evaluated **90-day repeat-purchase** research model from one
-  historical UK retailer. It is not churn or customer lifetime value.
-- SaaS profile and dataset analysis are available. Prediction is unavailable
-  because the reviewed synthetic practice datasets do not establish
-  real-world SaaS outcomes.
+| Industry | Available research tasks |
+| --- | --- |
+| Telecommunications | UCI Iranian Churn research model and the preserved historical champion. The champion's source lineage and reuse rights remain unresolved. The new dataset has a different schema and population. |
+| Banking | Historical credit-card attrition classification and UCI term-deposit campaign adoption. The attrition file has no dated prospective cutoff and its original institution is undisclosed. |
+| Retail | 90-day repeat purchase and gross completed-purchase revenue forecasts from one historical UK retailer. Revenue excludes costs and is not lifetime value. |
+| SaaS | Profile validation, CSV profiling, and descriptive analysis. Prediction is unavailable until a suitable real-world outcome dataset with verified reuse rights is evaluated. |
+
+The registered research models are for historical benchmark exploration. Their
+outputs require population-specific validation before operational use. The studio
+shows approximate Shapley contributions for registered models and separate
+one-at-a-time sensitivities. Both depend on the reference profile. Uploaded
+datasets support bounded summaries, distributions, group rates and descriptive
+associations. The studio does not send these requests to a language model.
+
+The V4 branch remains **incomplete for release**. See the completion report for
+the dataset and release limitations. The public endpoint has no user account or
+tenant boundary, so use synthetic or non-sensitive data only.
 
 V4 architecture, data provenance, model cards, privacy boundaries, test steps,
 and the current release status are documented in
@@ -110,7 +118,7 @@ npm run test:e2e
 
 ```powershell
 # Python engine + API layer (from the repo root)
-venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q
 
 # Frontend unit tests (Vitest)
 cd vercel-app && npm run test

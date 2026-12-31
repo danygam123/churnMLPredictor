@@ -316,8 +316,9 @@ test("15 local FastAPI proxy keeps credentials server-side and checks auth/batch
 test("16 industry studio scores a reviewed banking campaign profile", async ({ page }) => {
   await page.goto("/");
   await nav(page, "Industry studio").click();
-  await expect(page.locator(".studio-model-note")).toContainText(/rights unresolved|preserved champion/i);
+  await expect(page.getByLabel("Task")).toHaveValue("iranian_telecom_churn");
   await page.getByLabel("Industry").selectOption("banking");
+  await page.getByLabel("Task").selectOption("term_deposit_adoption");
   await page.getByLabel("Customer description").fill("A customer with a recorded campaign contact history.");
   await page.getByRole("button", { name: "Extract structured profile" }).click();
   await expect(page.getByRole("spinbutton", { name: "Campaign contact day of month" })).toBeVisible();
@@ -371,4 +372,46 @@ test("17 industry studio computes mapped rates from an uploaded CSV", async ({ p
   await expect(result).toContainText("100.0%");
   await expect(result).toContainText("Annual");
   await expect(result).toContainText("0.0%");
+  await page.getByLabel("Question").fill("What about the lowest?");
+  await page.getByRole("button", { name: "Run approved analysis" }).click();
+  await expect(page.locator(".studio-chat")).toContainText("follow-up to the previous question");
+  await expect(page.locator(".studio-result")).toContainText("lowest positive outcome rates");
+});
+
+test("18 telecom and bank research tasks score and explain synthetic profiles", async ({ page }) => {
+  await page.goto("/");
+  await nav(page, "Industry studio").click();
+  await page.getByLabel("Customer description").fill("Call failures 2. Subscription tenure 24 months. Call frequency 70. Tariff plan contract.");
+  await page.getByRole("button", { name: "Extract structured profile" }).click();
+  await page.getByRole("button", { name: "Run industry analysis" }).click();
+  await expect(page.locator(".studio-result")).toContainText("iranian telecom churn", { timeout: 60_000 });
+  await page.getByLabel("Follow-up or correction").fill("Why is the score high?");
+  await page.getByRole("button", { name: "Ask follow-up" }).click();
+  await expect(page.locator(".studio-chat")).toContainText("approximate Shapley contributions");
+  await page.getByLabel("Industry").selectOption("banking");
+  await expect(page.getByLabel("Task")).toHaveValue("credit_card_attrition");
+  await page.getByLabel("Customer description").fill("Card category Blue. Months on book 24. Inactive months 2. Service contacts 3.");
+  await page.getByRole("button", { name: "Extract structured profile" }).click();
+  await page.getByRole("button", { name: "Run industry analysis" }).click();
+  await expect(page.locator(".studio-result")).toContainText(/Historical (?:attrition|existing-customer) label/, { timeout: 60_000 });
+  await page.getByLabel("Follow-up or correction").fill("Set inactive months to 4");
+  await page.getByRole("button", { name: "Ask follow-up" }).click();
+  await expect(page.locator(".studio-chat")).toContainText("recomputed the selected model");
+});
+
+test("19 retail revenue and SaaS descriptive workflows disclose their scope", async ({ page }) => {
+  await page.goto("/");
+  await nav(page, "Industry studio").click();
+  await page.getByLabel("Industry").selectOption("retail");
+  await page.getByLabel("Task").selectOption("revenue_forecast_90d");
+  await page.getByLabel("Customer description").fill("Days since last purchase 30. Orders in prior 180 days 4. Spend in prior 180 days 190.");
+  await page.getByRole("button", { name: "Extract structured profile" }).click();
+  await page.getByRole("button", { name: "Run industry analysis" }).click();
+  await expect(page.locator(".studio-result")).toContainText("90-day estimate", { timeout: 60_000 });
+  await expect(page.locator(".studio-result")).toContainText("lifetime value");
+  await page.getByLabel("Industry").selectOption("saas");
+  await page.getByLabel("Customer description").fill("Subscription tenure 12 months and monthly recurring revenue 199.");
+  await page.getByRole("button", { name: "Extract structured profile" }).click();
+  await page.getByRole("button", { name: "Run industry analysis" }).click();
+  await expect(page.locator(".studio-result")).toContainText("unavailable");
 });

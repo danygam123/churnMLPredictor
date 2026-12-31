@@ -25,6 +25,7 @@ type Industry = {
   min_observed_fields: number;
   warnings: string[];
   fields: Field[];
+  analysis_tasks?: AnalysisTask[];
   model_card?: {
     version?: string;
     training_date_utc?: string;
@@ -32,13 +33,29 @@ type Industry = {
     validation_rows?: number;
     test_rows?: number;
     selected_candidate?: string;
+    output_kind?: string;
     candidate_validation_pr_auc?: Record<string, number>;
+    candidate_validation_mae?: Record<string, number>;
     test_metrics?: Record<string, unknown>;
     majority_prior_baseline_test_metrics?: Record<string, unknown>;
-    permutation_importance_on_test?: { feature: string; mean_pr_auc_drop: number }[];
+    permutation_importance_on_test?: { feature: string; mean_pr_auc_drop?: number; mean_mae_increase?: number }[];
     artifact_sha256?: string;
     dataset?: { name?: string; original_publisher?: string; source_url?: string; doi?: string; license?: string; version?: string; target_definition?: string; file_sha256?: string };
   } | null;
+};
+type AnalysisTask = {
+  id: string;
+  label: string;
+  model_status: string;
+  model_id: string | null;
+  model_version: string | null;
+  dataset_name: string | null;
+  target_definition: string | null;
+  min_observed_fields: number;
+  warnings: string[];
+  output_kind: "probability" | "regression" | "unavailable";
+  fields: Field[];
+  model_card?: Industry["model_card"];
 };
 type Entry = { value: number | boolean | string | null; status: string; origin: string };
 type Column = { name: string; type: string; missing: number; missing_rate: number; unique_values: number; possible_identifier: boolean };
@@ -57,9 +74,15 @@ type CustomerResult = {
   task: string;
   prediction: string | null;
   probability: number | null;
+  prediction_value?: number | null;
+  result_kind?: "probability" | "regression" | "unavailable";
   probability_semantics?: string;
   explanation?: string;
   feature_contributions?: { feature: string; delta_vs_reference: number; method: string }[];
+  local_explanation?: {
+    method: string; base_value: number; output_value: number; unit: string;
+    attributions: { feature: string; value: number }[]; limitations: string;
+  } | null;
   recommendations?: { title: string; basis: string; action: string }[];
   missing_data?: { fields: string[]; observed: number; expected: number; completeness: number };
   warnings: string[];
@@ -75,6 +98,8 @@ type DatasetAnswer = {
   chart: null | { type: string; label: string; bars?: { label: string; value?: number; count?: number }[]; bins?: { from: number; to: number; count: number }[] };
   caveats: string[];
 };
+type ChatTurn = { role: "user" | "assistant"; content: string };
+type FollowupResponse = { status: string; message: string; updated_profile?: Record<string, Entry>; result: CustomerResult };
 
 const INDUSTRY_FALLBACK = [
   { id: "telecommunications", name: "Telecommunications" },
@@ -86,6 +111,9 @@ const INDUSTRY_FALLBACK = [
 export default function IndustryStudioView() {
   const [registry, setRegistry] = useState<Industry[]>([]);
   const [industryId, setIndustryId] = useState("telecommunications");
+  const [taskId, setTaskId] = useState("");
+  const [routeText, setRouteText] = useState("");
+  const [routeSuggestion, setRouteSuggestion] = useState<{ message: string; candidates: { industry: string; task_id: string }[] } | null>(null);
   const [mode, setMode] = useState<"customer" | "dataset">("customer");
   const [description, setDescription] = useState("");
   const [profile, setProfile] = useState<Record<string, Entry>>({});
@@ -97,6 +125,9 @@ export default function IndustryStudioView() {
   const [mapping, setMapping] = useState<{ target: string; group: string; target_positive_value: string; attributes: Record<string, string> }>({ target: "", group: "", target_positive_value: "", attributes: {} });
   const [question, setQuestion] = useState("");
   const [datasetAnswer, setDatasetAnswer] = useState<DatasetAnswer | null>(null);
+  const [customerTurns, setCustomerTurns] = useState<ChatTurn[]>([]);
+  const [customerFollowupDraft, setCustomerFollowupDraft] = useState("");
+  const [datasetTurns, setDatasetTurns] = useState<ChatTurn[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -109,21 +140,59 @@ export default function IndustryStudioView() {
   }, []);
 
   const selectedIndustry = registry.find((item) => item.id === industryId);
-  const fieldList = selectedIndustry?.fields ?? [];
+  const selectedTask = selectedIndustry?.analysis_tasks?.find((item) => item.id === taskId) ?? selectedIndustry?.analysis_tasks?.[0];
+  const activeTaskId = selectedTask?.id ?? taskId;
+  const fieldList = selectedTask?.fields ?? selectedIndustry?.fields ?? [];
   const columns = datasetProfile?.columns ?? [];
 
-  const changeIndustry = (nextId: string) => {
-    setIndustryId(nextId);
+  useEffect(() => {
+    if (!taskId && registry.length) {
+      const initial = registry.find((item) => item.id === industryId)?.analysis_tasks?.[0];
+      if (initial) setTaskId(initial.id);
+    }
+  }, [industryId, registry, taskId]);
+
+  const resetAnalysisState = () => {
     setProfile({}); setQuestions([]); setCustomerResult(null); setDescription("");
     setDatasetText(""); setDatasetName(""); setDatasetProfile(null); setDatasetAnswer(null);
     setMapping({ target: "", group: "", target_positive_value: "", attributes: {} });
+    setCustomerTurns([]); setCustomerFollowupDraft(""); setDatasetTurns([]);
+  };
+
+  const changeIndustry = (nextId: string) => {
+    setIndustryId(nextId);
+    setTaskId(registry.find((item) => item.id === nextId)?.analysis_tasks?.[0]?.id ?? "");
+    resetAnalysisState();
     setError("");
+  };
+
+  const changeTask = (nextId: string) => {
+    setTaskId(nextId);
+    resetAnalysisState();
+    setError("");
+  };
+
+  const findTask = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!routeText.trim()) return;
+    setBusy(true); setError("");
+    try {
+      const suggestion = await postJson<{ message: string; candidates: { industry: string; task_id: string }[] }>("/api/intelligence", { action: "route", description: routeText });
+      setRouteSuggestion(suggestion);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The request could not be matched to a task.");
+    } finally { setBusy(false); }
+  };
+
+  const applySuggestion = (industry: string, task: string) => {
+    setIndustryId(industry); setTaskId(task); resetAnalysisState();
+    setRouteSuggestion(null); setRouteText(""); setError("");
   };
 
   const extract = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setError(""); setCustomerResult(null);
     try {
-      const response = await postJson<{ profile: Record<string, Entry>; clarifying_questions: string[] }>("/api/intelligence", { action: "extract", industry: industryId, description });
+      const response = await postJson<{ profile: Record<string, Entry>; clarifying_questions: string[] }>("/api/intelligence", { action: "extract", industry: industryId, task_id: activeTaskId, description });
       setProfile(response.profile); setQuestions(response.clarifying_questions);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The profile could not be extracted.");
@@ -138,10 +207,30 @@ export default function IndustryStudioView() {
   const runCustomerAnalysis = async () => {
     setBusy(true); setError(""); setCustomerResult(null);
     try {
-      const result = await postJson<CustomerResult>("/api/intelligence", { action: "predict", industry: industryId, profile });
+      const result = await postJson<CustomerResult>("/api/intelligence", { action: "predict", industry: industryId, task_id: activeTaskId, profile });
       setCustomerResult(result);
+      setCustomerTurns([]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Customer analysis could not be completed.");
+    } finally { setBusy(false); }
+  };
+
+  const askCustomerFollowup = async (event: FormEvent) => {
+    event.preventDefault();
+    const text = customerFollowupDraft.trim();
+    if (!text) return;
+    setBusy(true); setError("");
+    try {
+      const response = await postJson<FollowupResponse>("/api/intelligence", {
+        action: "customer_followup", industry: industryId, task_id: activeTaskId,
+        profile, question: text, history: customerTurns.slice(-8),
+      });
+      if (response.updated_profile) setProfile(response.updated_profile);
+      setCustomerResult(response.result);
+      setCustomerTurns((current) => [...current.slice(-6), { role: "user", content: text }, { role: "assistant", content: response.message }]);
+      setCustomerFollowupDraft("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The customer follow-up could not be answered.");
     } finally { setBusy(false); }
   };
 
@@ -153,8 +242,9 @@ export default function IndustryStudioView() {
     setBusy(true); setError(""); setDatasetAnswer(null);
     try {
       const text = await file.text();
-      const summary = await postJson<DatasetProfile>("/api/intelligence", { action: "dataset_profile", industry: industryId, csv: text });
+      const summary = await postJson<DatasetProfile>("/api/intelligence", { action: "dataset_profile", industry: industryId, task_id: activeTaskId, csv: text });
       setDatasetText(text); setDatasetName(file.name); setDatasetProfile(summary);
+      setDatasetTurns([]);
       setMapping({
         target: summary.target_candidates[0] ?? "",
         group: "",
@@ -173,8 +263,11 @@ export default function IndustryStudioView() {
     if (!datasetText) return;
     setBusy(true); setError("");
     try {
-      const response = await postJson<DatasetAnswer>("/api/intelligence", { action: "dataset_query", industry: industryId, csv: datasetText, mapping, question });
+      const text = question.trim();
+      const response = await postJson<DatasetAnswer>("/api/intelligence", { action: "dataset_query", industry: industryId, task_id: activeTaskId, csv: datasetText, mapping, question: text, history: datasetTurns.slice(-8) });
       setDatasetAnswer(response);
+      setDatasetTurns((current) => [...current.slice(-6), { role: "user", content: text }, { role: "assistant", content: response.explanation }]);
+      setQuestion("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The dataset operation failed.");
     } finally { setBusy(false); }
@@ -195,14 +288,22 @@ export default function IndustryStudioView() {
   return <div className="studio-layout">
     <section className="surface panel studio-setup">
       <div className="studio-heading"><div><p className="eyebrow">UNIFIED CUSTOMER INTELLIGENCE</p><h2 className="subhead">Choose an industry and analysis</h2><p className="section-copy">Each industry keeps its own customer fields and model task.</p></div><span className="snapshot-mark">◎</span></div>
+      <details className="studio-model-card"><summary>Find a task from a description</summary>
+        <form onSubmit={(event) => void findTask(event)}>
+          <div className="field studio-description"><label htmlFor="task-description">What would you like to analyze?</label><textarea id="task-description" rows={2} maxLength={3000} value={routeText} onChange={(event) => { setRouteText(event.target.value); setRouteSuggestion(null); }} placeholder="For example, credit card customer attrition" /></div>
+          <div className="action-row"><button className="outline-button" type="submit" disabled={busy || !routeText.trim()}>Find matching tasks</button></div>
+        </form>
+        {routeSuggestion && <div className="studio-questions"><span>{routeSuggestion.message}</span>{routeSuggestion.candidates.map((candidate) => <button className="quick-chip" type="button" key={`${candidate.industry}-${candidate.task_id}`} onClick={() => applySuggestion(candidate.industry, candidate.task_id)}>{registry.find((item) => item.id === candidate.industry)?.analysis_tasks?.find((item) => item.id === candidate.task_id)?.label ?? candidate.task_id.replaceAll("_", " ")}</button>)}</div>}
+      </details>
       <div className="studio-controls">
         <div className="field"><label htmlFor="studio-industry">Industry</label><select id="studio-industry" value={industryId} onChange={(event) => changeIndustry(event.target.value)}>
           {(registry.length ? registry : INDUSTRY_FALLBACK).map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
         </select></div>
         <div className="field"><label htmlFor="studio-mode">Analysis</label><select id="studio-mode" value={mode} onChange={(event) => { setMode(event.target.value as "customer" | "dataset"); setError(""); }}><option value="customer">Individual customer</option><option value="dataset">Uploaded dataset</option></select></div>
       </div>
-      {selectedIndustry && <div className="studio-model-note"><strong>{selectedIndustry.model_id ? selectedIndustry.model_status.replaceAll("_", " ") : "Profile and dataset analysis available · prediction unavailable"}</strong><span>{selectedIndustry.description}</span><span>{selectedIndustry.target_definition ?? selectedIndustry.warnings[0]}</span></div>}
-      {selectedIndustry?.model_card && <RegistryModelCard card={selectedIndustry.model_card} />}
+      {selectedIndustry?.analysis_tasks && <div className="field"><label htmlFor="studio-task">Task</label><select id="studio-task" value={activeTaskId} onChange={(event) => changeTask(event.target.value)}>{selectedIndustry.analysis_tasks.map((task) => <option key={task.id} value={task.id}>{task.label}</option>)}</select></div>}
+      {selectedIndustry && <div className="studio-model-note"><strong>{selectedTask ? selectedTask.model_status.replaceAll("_", " ") : selectedIndustry.model_status.replaceAll("_", " ")}</strong><span>{selectedIndustry.description}</span><span>{selectedTask?.target_definition ?? selectedIndustry.target_definition ?? selectedTask?.warnings[0] ?? selectedIndustry.warnings[0]}</span></div>}
+      {(selectedTask?.model_card ?? selectedIndustry?.model_card) && <RegistryModelCard card={(selectedTask?.model_card ?? selectedIndustry?.model_card)!} />}
     </section>
 
     {mode === "customer" ? <div className="studio-columns">
@@ -231,7 +332,15 @@ export default function IndustryStudioView() {
         </div>
         {fieldList.length > 0 && <div className="action-row"><button className="primary-button" type="button" onClick={() => void runCustomerAnalysis()} disabled={busy || !Object.keys(profile).length}>{busy ? "Analyzing…" : "Run industry analysis"}</button></div>}
         {error && <div className="error">{error}</div>}
-        {customerResult && <CustomerResultCard result={customerResult} fields={fieldList} />}
+        {customerResult && <>
+          <CustomerResultCard result={customerResult} fields={fieldList} />
+          <div className="form-section">Continue this customer analysis</div>
+          <div className="studio-chat" aria-live="polite">{customerTurns.map((turn, index) => <div className={`studio-chat-turn ${turn.role}`} key={`${index}-${turn.role}`}><strong>{turn.role === "user" ? "You" : "Analyst"}</strong><span>{turn.content}</span></div>)}</div>
+          <form onSubmit={(event) => void askCustomerFollowup(event)}>
+            <div className="field"><label htmlFor="customer-followup">Follow-up or correction</label><input id="customer-followup" value={customerFollowupDraft} maxLength={500} onChange={(event) => setCustomerFollowupDraft(event.target.value)} placeholder="Why is this score high? or Set tenure to 12 months" /></div>
+            <div className="action-row"><button className="outline-button" type="submit" disabled={busy || !customerFollowupDraft.trim()}>{busy ? "Checking…" : "Ask follow-up"}</button></div>
+          </form>
+        </>}
       </section>
       <aside className="surface panel">
         <div className="section-heading">How this result is produced</div>
@@ -241,7 +350,7 @@ export default function IndustryStudioView() {
           <p><strong>Result type:</strong> a model probability is separate from data completeness and evaluation performance.</p>
           <p><strong>Context stays temporary:</strong> this profile lives in browser memory and is sent only when you request analysis.</p>
         </div>
-        {selectedIndustry?.warnings.map((warning) => <div className="note-card" key={warning} style={{ marginTop: 12 }}>{warning}</div>)}
+        {(selectedTask?.warnings ?? selectedIndustry?.warnings ?? []).map((warning) => <div className="note-card" key={warning} style={{ marginTop: 12 }}>{warning}</div>)}
       </aside>
     </div> : <div className="studio-columns">
       <section className="surface panel">
@@ -266,6 +375,7 @@ export default function IndustryStudioView() {
             <div className="quick-row studio-suggestions">{["Summarize the dataset and its data quality", "Which groups have the highest churn?", "Which features are most strongly associated with churn?", "Show the distribution of a column"].map((text) => <button type="button" className="quick-chip" key={text} onClick={() => setQuestion(text)}>{text}</button>)}</div>
             <div className="action-row"><button className="primary-button" type="submit" disabled={busy || !question.trim()}>{busy ? "Computing…" : "Run approved analysis"}</button></div>
           </form>
+          {datasetTurns.length > 0 && <div className="studio-chat" aria-live="polite">{datasetTurns.map((turn, index) => <div className={`studio-chat-turn ${turn.role}`} key={`${index}-${turn.role}`}><strong>{turn.role === "user" ? "You" : "Analyst"}</strong><span>{turn.content}</span></div>)}</div>}
           {datasetAnswer && <DatasetAnswerCard answer={datasetAnswer} />}
           <div className="table-wrap studio-table"><table className="data-table"><thead><tr><th style={{ textAlign: "left" }}>Column</th><th>Detected type</th><th>Missing</th><th>Distinct</th><th>Review</th></tr></thead><tbody>{datasetProfile.columns.map((column) => <tr key={column.name}><td style={{ textAlign: "left" }}>{column.name}</td><td>{column.type}</td><td>{column.missing.toLocaleString()}</td><td>{column.unique_values.toLocaleString()}</td><td>{column.possible_identifier ? "Possible ID" : "—"}</td></tr>)}</tbody></table></div>
         </>}
@@ -289,12 +399,18 @@ function CustomerResultCard({ result, fields }: { result: CustomerResult; fields
   const labels = useMemo(() => Object.fromEntries(fields.map((field) => [field.key, field.label])), [fields]);
   const evaluation = result.evaluation_metadata ?? {};
   return <section className="studio-result" aria-live="polite">
-    <div className="studio-result-head"><div><div className="section-heading">Analysis result · {result.task.replaceAll("_", " ")}</div><div className="studio-result-prediction">{result.prediction ?? result.status.replaceAll("_", " ")}</div></div>{result.probability !== null && <div className="studio-probability">{(result.probability * 100).toFixed(1)}<small>% probability</small></div>}</div>
+    <div className="studio-result-head"><div><div className="section-heading">Analysis result · {result.task.replaceAll("_", " ")}</div><div className="studio-result-prediction">{result.prediction ?? result.status.replaceAll("_", " ")}</div></div>{result.probability !== null ? <div className="studio-probability">{(result.probability * 100).toFixed(1)}<small>% probability</small></div> : result.result_kind === "regression" && typeof result.prediction_value === "number" ? <div className="studio-probability">£{result.prediction_value.toFixed(2)}<small>90-day estimate</small></div> : null}</div>
     {result.probability_semantics && <p className="section-copy">{result.probability_semantics}</p>}
     {result.explanation && <p className="section-copy">{result.explanation}</p>}
     {result.missing_data && <div className="studio-completeness"><strong>Data completeness</strong><span>{result.missing_data.observed} of {result.missing_data.expected} registered fields · {(result.missing_data.completeness * 100).toFixed(0)}%</span><span>{result.missing_data.fields.length ? `Missing: ${result.missing_data.fields.map((key) => labels[key] ?? key).join(", ")}` : "No registered fields missing."}</span></div>}
-    {result.feature_contributions && result.feature_contributions.length > 0 && <><div className="form-section">One-at-a-time model sensitivities</div><div className="bar-chart">{result.feature_contributions.map((item) => <div className="bar-item" key={item.feature}><span>{labels[item.feature] ?? item.feature}</span><div className="bar-track"><span style={{ width: `${Math.max(2, Math.min(100, Math.abs(item.delta_vs_reference) * 400))}%` }} /></div><strong>{item.delta_vs_reference > 0 ? "+" : ""}{(item.delta_vs_reference * 100).toFixed(1)} pt</strong></div>)}</div></>}
-    {Object.keys(evaluation).length > 0 && <div className="studio-evaluation"><strong>Held-out test context</strong>{["pr_auc", "roc_auc", "precision", "recall", "f1", "balanced_accuracy"].filter((key) => typeof evaluation[key] === "number").map((key) => <span key={key}>{key.replaceAll("_", " ")}: {(Number(evaluation[key]) * 100).toFixed(1)}%</span>)}<small>These metrics describe the source dataset's test split, not this customer's confidence.</small></div>}
+    {result.local_explanation && <details className="studio-model-card">
+      <summary>Individual explanation · approximate Shapley contributions</summary>
+      <p className="section-copy">{result.local_explanation.method}. {result.local_explanation.limitations}</p>
+      <div className="studio-completeness"><strong>Reference output</strong><span>{result.result_kind === "regression" ? `£${result.local_explanation.base_value.toFixed(2)}` : `${(result.local_explanation.base_value * 100).toFixed(1)}%`}</span></div>
+      <div className="bar-chart">{result.local_explanation.attributions.map((item) => <div className="bar-item" key={item.feature}><span>{labels[item.feature] ?? item.feature}</span><strong>{item.value > 0 ? "+" : ""}{result.result_kind === "regression" ? `£${item.value.toFixed(2)}` : `${(item.value * 100).toFixed(1)} pt`}</strong></div>)}</div>
+    </details>}
+    {result.feature_contributions && result.feature_contributions.length > 0 && <><div className="form-section">One-at-a-time model sensitivities</div><div className="bar-chart">{result.feature_contributions.map((item) => <div className="bar-item" key={item.feature}><span>{labels[item.feature] ?? item.feature}</span><div className="bar-track"><span style={{ width: `${Math.max(2, Math.min(100, Math.abs(item.delta_vs_reference) * (result.result_kind === "regression" ? 0.05 : 400)))}%` }} /></div><strong>{item.delta_vs_reference > 0 ? "+" : ""}{result.result_kind === "regression" ? `£${item.delta_vs_reference.toFixed(2)}` : `${(item.delta_vs_reference * 100).toFixed(1)} pt`}</strong></div>)}</div></>}
+    {Object.keys(evaluation).length > 0 && <div className="studio-evaluation"><strong>Held-out test context</strong>{(result.result_kind === "regression" ? ["mae", "rmse", "r2", "median_baseline_mae"] : ["pr_auc", "roc_auc", "precision", "recall", "f1", "balanced_accuracy"]).filter((key) => typeof evaluation[key] === "number").map((key) => <span key={key}>{key.replaceAll("_", " ")}: {result.result_kind === "regression" && key !== "r2" ? `£${Number(evaluation[key]).toFixed(2)}` : result.result_kind === "regression" ? Number(evaluation[key]).toFixed(3) : `${(Number(evaluation[key]) * 100).toFixed(1)}%`}</span>)}<small>{result.result_kind === "regression" ? "These metrics describe held-out customers and compare prediction error with the median baseline." : "These metrics describe the source dataset's test split, not this customer's confidence."}</small></div>}
     {result.recommendations?.map((item) => <div className="note-card" key={item.title} style={{ marginTop: 12 }}><strong>{item.title}</strong><div>{item.basis}</div><div>{item.action}</div></div>)}
     {result.warnings.map((warning) => <div className="studio-warning" key={warning}>{warning}</div>)}
     <div className="studio-meta">Model: {result.model_version ?? "unavailable"} · Dataset: {result.dataset_version ?? "not validated"}</div>
@@ -335,18 +451,19 @@ function Metric({ label, value }: { label: string; value: string }) {
 function RegistryModelCard({ card }: { card: NonNullable<Industry["model_card"]> }) {
   const metrics = card.test_metrics ?? {};
   const baseline = card.majority_prior_baseline_test_metrics ?? {};
+  const regression = card.output_kind === "regression" || typeof metrics.mae === "number";
   return <details className="studio-model-card">
     <summary>Model card, dataset provenance, and held-out evaluation</summary>
     <div className="studio-card-grid">
       <div><span>Model version</span><strong>{card.version ?? "unavailable"}</strong></div>
       <div><span>Training / validation / test rows</span><strong>{card.training_rows ?? "—"} / {card.validation_rows ?? "—"} / {card.test_rows ?? "—"}</strong></div>
-      <div><span>Selected on validation PR-AUC</span><strong>{card.selected_candidate ?? "unavailable"}</strong></div>
-      <div><span>Test PR-AUC</span><strong>{typeof metrics.pr_auc === "number" ? `${(metrics.pr_auc * 100).toFixed(1)}%` : "unavailable"}</strong></div>
-      <div><span>Test recall / precision / F1</span><strong>{["recall", "precision", "f1"].map((key) => typeof metrics[key] === "number" ? `${key} ${(Number(metrics[key]) * 100).toFixed(1)}%` : "").filter(Boolean).join(" · ") || "unavailable"}</strong></div>
-      <div><span>Prior-only baseline PR-AUC</span><strong>{typeof baseline.pr_auc === "number" ? `${(baseline.pr_auc * 100).toFixed(1)}%` : "unavailable"}</strong></div>
+      <div><span>{regression ? "Selected on validation MAE" : "Selected on validation PR-AUC"}</span><strong>{card.selected_candidate ?? "unavailable"}</strong></div>
+      <div><span>{regression ? "Test MAE" : "Test PR-AUC"}</span><strong>{regression && typeof metrics.mae === "number" ? `£${metrics.mae.toFixed(2)}` : typeof metrics.pr_auc === "number" ? `${(metrics.pr_auc * 100).toFixed(1)}%` : "unavailable"}</strong></div>
+      <div><span>{regression ? "Median baseline MAE / test R²" : "Test recall / precision / F1"}</span><strong>{regression ? `${typeof metrics.median_baseline_mae === "number" ? `£${metrics.median_baseline_mae.toFixed(2)}` : "unavailable"} / ${typeof metrics.r2 === "number" ? metrics.r2.toFixed(3) : "unavailable"}` : ["recall", "precision", "f1"].map((key) => typeof metrics[key] === "number" ? `${key} ${(Number(metrics[key]) * 100).toFixed(1)}%` : "").filter(Boolean).join(" · ") || "unavailable"}</strong></div>
+      {!regression && <div><span>Prior-only baseline PR-AUC</span><strong>{typeof baseline.pr_auc === "number" ? `${(baseline.pr_auc * 100).toFixed(1)}%` : "unavailable"}</strong></div>}
     </div>
     {card.dataset && <div className="studio-card-source"><strong>{card.dataset.name}</strong><span>{card.dataset.original_publisher}</span><span>License: {card.dataset.license} · {card.dataset.version}</span><span>Target: {card.dataset.target_definition}</span>{card.dataset.source_url && <a href={card.dataset.source_url} target="_blank" rel="noreferrer">Open original dataset record ↗</a>}</div>}
-    {card.permutation_importance_on_test?.length ? <div className="studio-card-source"><strong>Permutation importance on held-out test data</strong><span>{card.permutation_importance_on_test.slice(0, 4).map((item) => `${item.feature} (${(item.mean_pr_auc_drop * 100).toFixed(2)} pt PR-AUC drop)`).join(" · ")}</span><small>Importance describes this model and dataset; it does not show cause.</small></div> : null}
+    {card.permutation_importance_on_test?.length ? <div className="studio-card-source"><strong>Permutation importance on held-out test data</strong><span>{card.permutation_importance_on_test.slice(0, 4).map((item) => regression ? `${item.feature} (${typeof item.mean_mae_increase === "number" ? `£${item.mean_mae_increase.toFixed(2)} MAE increase` : "no error increase"})` : `${item.feature} (${typeof item.mean_pr_auc_drop === "number" ? `${(item.mean_pr_auc_drop * 100).toFixed(2)} pt PR-AUC drop` : "no PR-AUC drop"})`).join(" · ")}</span><small>Permutation importance describes this model and dataset; it does not show cause.</small></div> : null}
     <div className="studio-meta">Artifact SHA-256: {card.artifact_sha256 ?? "unavailable"} · test metrics are separate from customer probability.</div>
   </details>;
 }

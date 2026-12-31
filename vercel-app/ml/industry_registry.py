@@ -39,6 +39,22 @@ class IndustrySpec:
     warnings: tuple[str, ...] = field(default_factory=tuple)
 
 
+@dataclass(frozen=True)
+class AnalysisTaskSpec:
+    id: str
+    label: str
+    fields: tuple[FieldSpec, ...]
+    model_status: str
+    model_id: str | None
+    model_version: str | None
+    dataset_name: str | None
+    target_definition: str | None
+    min_observed_fields: int
+    warnings: tuple[str, ...] = field(default_factory=tuple)
+    output_kind: Literal["probability", "regression", "unavailable"] = "probability"
+    engine: Literal["registered_model", "legacy_telecom", "unavailable"] = "registered_model"
+
+
 TELECOM_FIELDS = (
     FieldSpec("Account length", "Account tenure", "number", ("tenure", "time with provider", "account age", "been with us", "been a customer", "with the provider"), "days", 0, 500),
     FieldSpec("International plan", "International calling plan", "boolean", ("international plan", "international calling")),
@@ -89,12 +105,37 @@ SAAS_FIELDS = (
     FieldSpec("subscription_status", "Subscription status", "category", ("subscription status", "account status"), options=("active", "cancelled", "non-renewed", "downgraded", "expanded", "unknown")),
 )
 
+TELECOM_IRANIAN_FIELDS = (
+    FieldSpec("call_failures", "Call failures", "number", ("failed calls", "call failures"), "calls in the first nine months", 0, 36),
+    FieldSpec("complains", "Complaint recorded", "boolean", ("complaint", "complained", "made a complaint")),
+    FieldSpec("subscription_length_months", "Subscription tenure", "number", ("subscription length", "tenure", "months subscribed"), "months", 0, 47),
+    FieldSpec("charge_amount_band", "Charge amount band", "number", ("charge amount", "charge band"), "ordinal band from 0 to 10", 0, 10),
+    FieldSpec("seconds_of_use", "Phone use", "number", ("seconds of use", "call seconds", "seconds used"), "seconds in the first nine months", 0, 17090),
+    FieldSpec("call_frequency", "Call frequency", "number", ("frequency of use", "calls in period", "call frequency"), "calls in the first nine months", 0, 255),
+    FieldSpec("sms_frequency", "Text message frequency", "number", ("frequency of sms", "sms frequency", "text messages"), "messages in the first nine months", 0, 522),
+    FieldSpec("distinct_called_numbers", "Distinct numbers called", "number", ("distinct called numbers", "different numbers called"), "numbers in the first nine months", 0, 97),
+    FieldSpec("tariff_plan", "Tariff plan", "category", ("tariff", "service plan"), options=("pay_as_you_go", "contract")),
+)
+
+BANK_ATTRITION_FIELDS = (
+    FieldSpec("card_category", "Card category", "category", ("card type", "card tier"), options=("Blue", "Silver", "Gold", "Platinum")),
+    FieldSpec("months_on_book", "Months on book", "number", ("account tenure", "months as a customer"), "months", 0, 60),
+    FieldSpec("relationship_count", "Products held with the institution", "number", ("products held", "product count", "relationship count"), "products", 1, 6),
+    FieldSpec("inactive_months_12m", "Inactive months in prior 12 months", "number", ("inactive months", "months inactive"), "months", 0, 12),
+    FieldSpec("contacts_count_12m", "Service contacts in prior 12 months", "number", ("service contacts", "contacts last year", "customer service contacts"), "contacts", 0, 12),
+    FieldSpec("transaction_amount_12m", "Transaction amount in prior 12 months", "number", ("transaction amount", "amount spent", "annual transaction amount"), "source currency units", 0, 100000),
+    FieldSpec("transaction_count_12m", "Transactions in prior 12 months", "number", ("transaction count", "transactions", "transactions last year"), "transactions", 0, 200),
+    FieldSpec("amount_change_q4_q1", "Transaction amount change", "number", ("amount change", "transaction amount change"), "Q4-to-Q1 ratio", 0, 10),
+    FieldSpec("count_change_q4_q1", "Transaction count change", "number", ("count change", "transaction count change"), "Q4-to-Q1 ratio", 0, 10),
+    FieldSpec("utilization_ratio", "Average utilization ratio", "number", ("utilization", "average utilization"), "ratio from 0 to 1", 0, 1),
+)
+
 INDUSTRIES: dict[str, IndustrySpec] = {
     "telecommunications": IndustrySpec(
         id="telecommunications",
         name="Telecommunications",
         description="Customer churn and service-use research with the preserved C.R.A.M. telecom champion.",
-        supported_tasks=("customer_churn", "service_usage", "support_activity", "contract_and_subscription_review"),
+        supported_tasks=("customer_churn", "iranian_telecom_churn"),
         fields=TELECOM_FIELDS,
         model_status="preserved_existing_champion_rights_unresolved",
         model_id="telecom_v2_champion",
@@ -108,7 +149,7 @@ INDUSTRIES: dict[str, IndustrySpec] = {
         id="banking",
         name="Banking and financial services",
         description="Campaign-based term-deposit adoption research. No credit or lending decisions are supported.",
-        supported_tasks=("term_deposit_adoption", "campaign_engagement", "product_adoption"),
+        supported_tasks=("term_deposit_adoption", "credit_card_attrition"),
         fields=BANK_FIELDS,
         model_status="validated_research_model",
         model_id="banking_term_deposit_adoption",
@@ -122,7 +163,7 @@ INDUSTRIES: dict[str, IndustrySpec] = {
         id="retail",
         name="E-commerce and retail",
         description="Purchase-frequency and repeat-purchase research using a time-bounded repeat-purchase target.",
-        supported_tasks=("repeat_purchase_90d", "purchase_frequency", "purchase_behavior", "customer_retention_review"),
+        supported_tasks=("repeat_purchase_90d", "revenue_forecast_90d"),
         fields=RETAIL_FIELDS,
         model_status="validated_research_model",
         model_id="retail_repeat_purchase_90d",
@@ -149,6 +190,77 @@ INDUSTRIES: dict[str, IndustrySpec] = {
 }
 
 
+def _base_task(spec: IndustrySpec) -> AnalysisTaskSpec:
+    if spec.id == "telecommunications":
+        return AnalysisTaskSpec(
+            id=spec.supported_tasks[0], label="Existing telecom champion (lineage unresolved)", fields=spec.fields,
+            model_status=spec.model_status, model_id=None, model_version=spec.model_version,
+            dataset_name=spec.dataset_name, target_definition=spec.target_definition,
+            min_observed_fields=spec.min_observed_fields, warnings=spec.warnings, engine="legacy_telecom",
+        )
+    return AnalysisTaskSpec(
+        id=spec.supported_tasks[0], label={
+            "banking": "Term-deposit campaign adoption",
+            "retail": "Repeat purchase within 90 days",
+            "saas": "Subscription churn",
+        }.get(spec.id, spec.supported_tasks[0].replace("_", " ").title()),
+        fields=spec.fields, model_status=spec.model_status, model_id=spec.model_id,
+        model_version=spec.model_version, dataset_name=spec.dataset_name,
+        target_definition=spec.target_definition, min_observed_fields=spec.min_observed_fields,
+        warnings=spec.warnings, engine="unavailable" if spec.model_id is None else "registered_model",
+        output_kind="unavailable" if spec.model_id is None else "probability",
+    )
+
+
+def analysis_task_options(industry_id: str) -> tuple[AnalysisTaskSpec, ...]:
+    spec = get_industry(industry_id)
+    primary = _base_task(spec)
+    if industry_id == "telecommunications":
+        research = AnalysisTaskSpec(
+            id="iranian_telecom_churn", label="Telecom churn research · UCI Iranian Churn",
+            fields=TELECOM_IRANIAN_FIELDS, model_status="validated_research_model",
+            model_id="telecommunications_iranian_churn", model_version="1.0.0",
+            dataset_name="UCI Iranian Churn", target_definition="Historical churn status at the end of month 12 using activity aggregated over months 1–9; not the preserved champion's task or cohort.",
+            min_observed_fields=3,
+            warnings=("Research benchmark from one Iranian telecom dataset. It does not replace the existing champion and is not directly comparable to its unresolved historical holdout.",),
+        )
+        return research, primary
+    if industry_id == "banking":
+        attrition = AnalysisTaskSpec(
+            id="credit_card_attrition", label="Credit-card account attrition research",
+            fields=BANK_ATTRITION_FIELDS, model_status="validated_research_model",
+            model_id="banking_credit_card_attrition", model_version="1.0.0",
+            dataset_name="Kaggle Credit Card customers (BankChurners)",
+            target_definition="Historical Attrited Customer versus Existing Customer label in a public credit-card account snapshot; the source provides no dated prospective prediction point.",
+            min_observed_fields=3,
+            warnings=("This is retrospective historical attrition classification, not a verified prospective warning system, creditworthiness, eligibility, or lending model. Kaggle marks the file CC0; the uploader attributes the file to Analyttica LEAPS, while the original bank and collection details are not disclosed.",),
+        )
+        return attrition, primary
+    if industry_id == "retail":
+        revenue = AnalysisTaskSpec(
+            id="revenue_forecast_90d", label="Gross completed-purchase revenue forecast · next 90 days",
+            fields=spec.fields, model_status="validated_research_model",
+            model_id="retail_revenue_forecast_90d", model_version="1.0.0",
+            dataset_name="UCI Online Retail", target_definition="Predicted gross completed-purchase revenue in GBP over the next 90 days from a fixed historical snapshot; not profit, discounted value, or customer lifetime value.",
+            min_observed_fields=3,
+            warnings=("One historical UK retailer and one 90-day outcome window. This is short-horizon revenue prediction, not customer lifetime value or a general retail benchmark.",),
+            output_kind="regression",
+        )
+        return primary, revenue
+    return (primary,)
+
+
+def get_analysis_task(industry_id: str, task_id: str | None = None) -> AnalysisTaskSpec:
+    options = analysis_task_options(industry_id)
+    if task_id is None:
+        spec = get_industry(industry_id)
+        return _base_task(spec)
+    for option in options:
+        if option.id == task_id:
+            return option
+    raise ValueError("Choose a supported analysis task for this industry.")
+
+
 def get_industry(industry_id: str) -> IndustrySpec:
     try:
         return INDUSTRIES[industry_id]
@@ -157,19 +269,19 @@ def get_industry(industry_id: str) -> IndustrySpec:
 
 
 def registry_payload() -> dict[str, Any]:
-    model_cards: dict[str, dict[str, Any]] = {}
     model_dir = Path(__file__).resolve().parent.parent / "models" / "industry"
-    for spec in INDUSTRIES.values():
-        if not spec.model_id:
-            continue
-        metadata_path = model_dir / f"{spec.model_id}.json"
+
+    def model_card(model_id: str | None) -> dict[str, Any] | None:
+        if not model_id:
+            return None
+        metadata_path = model_dir / f"{model_id}.json"
         if not metadata_path.is_file():
-            continue
+            return None
         try:
             metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
-            continue
-        model_cards[spec.id] = {
+            return None
+        return {
             "model_id": metadata.get("model_id"),
             "version": metadata.get("version"),
             "training_date_utc": metadata.get("training_date_utc"),
@@ -179,12 +291,16 @@ def registry_payload() -> dict[str, Any]:
             "random_seed": metadata.get("random_seed"),
             "selected_candidate": metadata.get("selected_candidate"),
             "candidate_validation_pr_auc": metadata.get("candidate_validation_pr_auc"),
+            "candidate_validation_mae": metadata.get("candidate_validation_mae"),
             "test_metrics": metadata.get("test_metrics"),
             "majority_prior_baseline_test_metrics": metadata.get("majority_prior_baseline_test_metrics"),
             "permutation_importance_on_test": metadata.get("permutation_importance_on_test"),
             "artifact_sha256": metadata.get("artifact_sha256"),
             "dataset": metadata.get("dataset"),
+            "output_kind": metadata.get("output_kind", "probability"),
+            "explainability_method": metadata.get("explainability_method"),
         }
+
     return {
         "industries": [
             {
@@ -200,7 +316,24 @@ def registry_payload() -> dict[str, Any]:
                 "min_observed_fields": spec.min_observed_fields,
                 "warnings": list(spec.warnings),
                 "fields": [asdict(field_spec) for field_spec in spec.fields],
-                "model_card": model_cards.get(spec.id),
+                "model_card": model_card(spec.model_id),
+                "analysis_tasks": [
+                    {
+                        "id": task.id,
+                        "label": task.label,
+                        "model_status": task.model_status,
+                        "model_id": task.model_id,
+                        "model_version": task.model_version,
+                        "dataset_name": task.dataset_name,
+                        "target_definition": task.target_definition,
+                        "min_observed_fields": task.min_observed_fields,
+                        "warnings": list(task.warnings),
+                        "output_kind": task.output_kind,
+                        "fields": [asdict(field_spec) for field_spec in task.fields],
+                        "model_card": model_card(task.model_id),
+                    }
+                    for task in analysis_task_options(spec.id)
+                ],
             }
             for spec in INDUSTRIES.values()
         ]

@@ -68,3 +68,4 @@ html{scroll-behavior:smooth}
 .helper summary,.snapshot-mark,.side-dot{user-select:none}
 .snapshot{transition:box-shadow .2s ease}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.001s!important;transition-duration:.001s!important}}
+.studio-chat{display:grid;gap:8px;margin-top:12px}.studio-chat-turn{display:grid;gap:3px;max-width:92%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#101a24;color:#bbc9cc;font-size:10px;line-height:1.5;overflow-wrap:anywhere}.studio-chat-turn.user{justify-self:end;background:#17312c;border-color:#5bd9bc38}.studio-chat-turn strong{color:#d7e5e5;font-size:9px}

@@ -1,0 +1,275 @@
+{
+  "artifact_file": "banking_credit_card_attrition.joblib",
+  "artifact_sha256": "0f7e27dd906cc7fd97b6943a8386177f5417a1e58b8653387c5e306074b1f735",
+  "candidate_validation_pr_auc": {
+    "logistic_regression_c_0.25": 0.7095855616123364,
+    "logistic_regression_c_1": 0.7082032253039705,
+    "random_forest_balanced": 0.9430965571474501
+  },
+  "dataset": {
+    "access_date_utc": "2026-12-31",
+    "attribution": "Goyal, S. (2020). Credit Card customers [Dataset]. Kaggle, dataset id 982921, version 1. CC0: Public Domain per Kaggle metadata.",
+    "dimensions": {
+      "columns": 23,
+      "rows": 10127
+    },
+    "file_sha256": "c91b525a2a6755a1b0b80dad1d0d008ca97ec4df34552c8f47ffa12b6184b779",
+    "license": "CC0: Public Domain (Kaggle dataset metadata)",
+    "missingness": {},
+    "name": "Credit Card customers (BankChurners)",
+    "original_publisher": "Sakshi Goyal; Kaggle dataset, with the uploader attributing the data to Analyttica LEAPS",
+    "preprocessing": "Target mapped to 1 for Attrited Customer. Client identifiers and two source Naive Bayes output columns are excluded. Demographic and direct credit-limit/balance fields are excluded from predictors.",
+    "privacy_review": "CLIENTNUM is excluded. Age, gender, dependents, education, marital status, income category, credit limit, and balance fields are excluded. Only product, inactivity, service-contact, and transaction-engagement signals are used. Raw data is local, ignored by Git, and never uploaded to the app.",
+    "provenance_limitations": "The Kaggle uploader says the file came from Analyttica LEAPS and applies a CC0 license. The original institution, data-collection process, underlying source terms, and observation dates are not disclosed or independently verified; the file is treated as a bounded research benchmark and not representative banking evidence.",
+    "source_url": "https://www.kaggle.com/datasets/sakshigoyal7/credit-card-customers",
+    "split_method": "Stratified random customer-level 60/20/20 train/validation/test split with fixed seed. Model is selected on validation PR-AUC; test set evaluated once. The source has no temporal split information.",
+    "target_counts": {
+      "Attrited Customer": 1627,
+      "Existing Customer": 8500
+    },
+    "target_definition": "Attrition_Flag=Attrited Customer versus Existing Customer. The source does not provide an observation date or a prospective prediction cutoff, so this is retrospective historical classification, not a verified early-warning model.",
+    "version": "Kaggle dataset id 982921, version 1; BankChurners.csv; source file SHA-256 pinned below"
+  },
+  "explainability_method": "Permutation importance on held-out test data for global importance; one-at-a-time reference sensitivity for individual profiles. Neither is a causal estimate.",
+  "feature_definitions": [
+    "card_category",
+    "months_on_book",
+    "relationship_count",
+    "inactive_months_12m",
+    "contacts_count_12m",
+    "transaction_amount_12m",
+    "transaction_count_12m",
+    "amount_change_q4_q1",
+    "count_change_q4_q1",
+    "utilization_ratio"
+  ],
+  "industry": "banking",
+  "majority_prior_baseline_test_metrics": {
+    "accuracy": 0.8395853899308984,
+    "balanced_accuracy": 0.5,
+    "brier_score": 0.13468185675817726,
+    "calibration_deciles": [
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.15763546798029557,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.16748768472906403,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.1330049261083744,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.2019704433497537,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.1625615763546798,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.21182266009852216,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.15346534653465346,
+        "rows": 202
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.15841584158415842,
+        "rows": 202
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.10891089108910891,
+        "rows": 202
+      },
+      {
+        "mean_predicted_probability": 0.16072089865448705,
+        "observed_positive_rate": 0.1485148514851485,
+        "rows": 202
+      }
+    ],
+    "confusion_matrix": {
+      "fn": 325,
+      "fp": 0,
+      "tn": 1701,
+      "tp": 0
+    },
+    "f1": 0.0,
+    "positive_rate": 0.16041461006910168,
+    "pr_auc": 0.16041461006910168,
+    "precision": 0.0,
+    "recall": 0.0,
+    "roc_auc": 0.5,
+    "rows": 2026,
+    "threshold": 0.5
+  },
+  "model_id": "banking_credit_card_attrition",
+  "numeric_features": [
+    "months_on_book",
+    "relationship_count",
+    "inactive_months_12m",
+    "contacts_count_12m",
+    "transaction_amount_12m",
+    "transaction_count_12m",
+    "amount_change_q4_q1",
+    "count_change_q4_q1",
+    "utilization_ratio"
+  ],
+  "permutation_importance_on_test": [
+    {
+      "feature": "transaction_count_12m",
+      "mean_pr_auc_drop": 0.5103866921526655,
+      "standard_deviation": 0.028174248154548574
+    },
+    {
+      "feature": "transaction_amount_12m",
+      "mean_pr_auc_drop": 0.328719387475467,
+      "standard_deviation": 0.023357082637700564
+    },
+    {
+      "feature": "relationship_count",
+      "mean_pr_auc_drop": 0.06918475036161795,
+      "standard_deviation": 0.005401466139277206
+    },
+    {
+      "feature": "utilization_ratio",
+      "mean_pr_auc_drop": 0.044566978008560645,
+      "standard_deviation": 0.008507743693534266
+    },
+    {
+      "feature": "amount_change_q4_q1",
+      "mean_pr_auc_drop": 0.035908259189429616,
+      "standard_deviation": 0.005501806203637867
+    },
+    {
+      "feature": "count_change_q4_q1",
+      "mean_pr_auc_drop": 0.035186417895749965,
+      "standard_deviation": 0.012558053162630405
+    },
+    {
+      "feature": "inactive_months_12m",
+      "mean_pr_auc_drop": 0.011868601273088798,
+      "standard_deviation": 0.006245504792658703
+    },
+    {
+      "feature": "months_on_book",
+      "mean_pr_auc_drop": 0.009628287383256296,
+      "standard_deviation": 0.0018663391843367046
+    },
+    {
+      "feature": "contacts_count_12m",
+      "mean_pr_auc_drop": 0.0024970096884388226,
+      "standard_deviation": 0.001808126645525786
+    },
+    {
+      "feature": "card_category",
+      "mean_pr_auc_drop": 0.000406866436405795,
+      "standard_deviation": 0.0005879400218277382
+    }
+  ],
+  "preprocessing": "Train-only imputation and transformation fitted inside a scikit-learn Pipeline; final fit uses train plus validation after model selection.",
+  "probability_semantics": "Probability of the explicitly defined positive outcome in this source dataset; it is not customer confidence and is not a causal estimate.",
+  "random_seed": 20261230,
+  "reference_profile": {
+    "amount_change_q4_q1": 0.736,
+    "card_category": "Blue",
+    "contacts_count_12m": 2.0,
+    "count_change_q4_q1": 0.703,
+    "inactive_months_12m": 2.0,
+    "months_on_book": 36.0,
+    "relationship_count": 4.0,
+    "transaction_amount_12m": 3886.0,
+    "transaction_count_12m": 67.0,
+    "utilization_ratio": 0.175
+  },
+  "selected_candidate": "random_forest_balanced",
+  "task": "credit_card_attrition",
+  "test_metrics": {
+    "accuracy": 0.9526159921026653,
+    "balanced_accuracy": 0.9182670827115271,
+    "brier_score": 0.0354238818381206,
+    "calibration_deciles": [
+      {
+        "mean_predicted_probability": 0.0,
+        "observed_positive_rate": 0.0,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.0,
+        "observed_positive_rate": 0.0,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.0,
+        "observed_positive_rate": 0.0,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.0,
+        "observed_positive_rate": 0.0049261083743842365,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.002583339709716627,
+        "observed_positive_rate": 0.0,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.012823454859481569,
+        "observed_positive_rate": 0.0049261083743842365,
+        "rows": 203
+      },
+      {
+        "mean_predicted_probability": 0.042556240812829625,
+        "observed_positive_rate": 0.019801980198019802,
+        "rows": 202
+      },
+      {
+        "mean_predicted_probability": 0.17808802312883884,
+        "observed_positive_rate": 0.08415841584158416,
+        "rows": 202
+      },
+      {
+        "mean_predicted_probability": 0.6144497799905608,
+        "observed_positive_rate": 0.5346534653465347,
+        "rows": 202
+      },
+      {
+        "mean_predicted_probability": 0.9641096355983538,
+        "observed_positive_rate": 0.9603960396039604,
+        "rows": 202
+      }
+    ],
+    "confusion_matrix": {
+      "fn": 43,
+      "fp": 53,
+      "tn": 1648,
+      "tp": 282
+    },
+    "f1": 0.8545454545454545,
+    "positive_rate": 0.16041461006910168,
+    "pr_auc": 0.9245392555629814,
+    "precision": 0.8417910447761194,
+    "recall": 0.8676923076923077,
+    "roc_auc": 0.9822882467326912,
+    "rows": 2026,
+    "threshold": 0.5
+  },
+  "test_rows": 2026,
+  "training_date_utc": "2026-12-31T17:44:10.445500+00:00",
+  "training_rows": 8101,
+  "validation_rows": 2026,
+  "version": "1.0.0"
+}

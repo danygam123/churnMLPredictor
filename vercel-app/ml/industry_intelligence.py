@@ -22,7 +22,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from ml.industry_registry import FieldSpec, get_industry, registry_payload
+from ml.industry_registry import AnalysisTaskSpec, FieldSpec, get_analysis_task, get_industry, registry_payload
 
 ROOT = Path(__file__).resolve().parent.parent
 INDUSTRY_MODEL_DIR = ROOT / "models" / "industry"
@@ -32,7 +32,7 @@ MAX_DATASET_ROWS = 10_000
 MAX_DATASET_COLUMNS = 100
 ALLOWED_VALUE_STATUSES = {"explicit", "inferred", "approximate", "estimated", "unknown", "missing", "invalid", "contradictory"}
 _NUMBER_WORDS = {
-    "zero": 0.0, "one": 1.0, "a": 1.0, "an": 1.0, "two": 2.0,
+    "zero": 0.0, "one": 1.0, "two": 2.0,
     "three": 3.0, "four": 4.0, "five": 5.0, "six": 6.0,
     "seven": 7.0, "eight": 8.0, "nine": 9.0, "ten": 10.0,
     "fifteen": 15.0, "twenty": 20.0, "thirty": 30.0, "forty": 40.0,
@@ -91,7 +91,7 @@ def _field_match(text: str, field_spec: FieldSpec) -> tuple[Any, str] | None:
             escaped = re.escape(alias)
             for match in re.finditer(escaped, text, re.I):
                 context = text[max(0, match.start() - 30): min(len(text), match.end() + 50)].casefold()
-                found = next((option for option in field_spec.options if re.search(rf"\b{re.escape(option)}\b", context)), None)
+                found = next((option for option in field_spec.options if re.search(rf"\b{re.escape(option.casefold())}\b", context)), None)
                 if found:
                     observations.append(found)
                 elif not field_spec.options:
@@ -152,14 +152,14 @@ def _field_match(text: str, field_spec: FieldSpec) -> tuple[Any, str] | None:
     return None
 
 
-def parse_customer_description(industry_id: str, description: str) -> dict[str, Any]:
-    spec = get_industry(industry_id)
+def parse_customer_description(industry_id: str, description: str, task_id: str | None = None) -> dict[str, Any]:
+    task = get_analysis_task(industry_id, task_id)
     if not isinstance(description, str) or not description.strip():
         raise ValueError("Describe at least one customer detail.")
     if len(description) > MAX_DESCRIPTION_CHARS:
         raise ValueError(f"Customer descriptions must be {MAX_DESCRIPTION_CHARS:,} characters or fewer.")
     profile: dict[str, dict[str, Any]] = {}
-    for field_spec in spec.fields:
+    for field_spec in task.fields:
         match = _field_match(description, field_spec)
         if match is None:
             profile[field_spec.key] = _value_entry(None, "unknown", "not_supplied")
@@ -169,14 +169,14 @@ def parse_customer_description(industry_id: str, description: str) -> dict[str, 
             value, status = match
             profile[field_spec.key] = _value_entry(value, status, "customer_description")
 
-    checked = validate_profile(industry_id, profile)
+    checked = validate_profile(industry_id, profile, task.id)
     questions = []
     for item in checked["fields"]:
         if item["status"] in {"missing", "unknown", "invalid", "contradictory"}:
             questions.append(item["question"])
         if len(questions) >= 3:
             break
-    return {"industry": industry_id, "profile": checked["profile"], "fields": checked["fields"], "warnings": checked["warnings"], "clarifying_questions": questions}
+    return {"industry": industry_id, "task": task.id, "profile": checked["profile"], "fields": checked["fields"], "warnings": checked["warnings"], "clarifying_questions": questions}
 
 
 def _normalize_category(value: Any, field_spec: FieldSpec) -> str | None:
@@ -195,18 +195,18 @@ def _normalize_category(value: Any, field_spec: FieldSpec) -> str | None:
     return text
 
 
-def validate_profile(industry_id: str, profile: dict[str, Any]) -> dict[str, Any]:
-    spec = get_industry(industry_id)
+def validate_profile(industry_id: str, profile: dict[str, Any], task_id: str | None = None) -> dict[str, Any]:
+    task = get_analysis_task(industry_id, task_id)
     if not isinstance(profile, dict):
         raise ValueError("Customer profile must be an object.")
-    allowed = {item.key for item in spec.fields}
+    allowed = {item.key for item in task.fields}
     unknown = sorted(set(profile) - allowed)
     if unknown:
         raise ValueError("Unsupported fields for this industry: " + ", ".join(unknown[:8]))
     normalized: dict[str, dict[str, Any]] = {}
     fields: list[dict[str, Any]] = []
     warnings: list[str] = []
-    for field_spec in spec.fields:
+    for field_spec in task.fields:
         raw = profile.get(field_spec.key)
         if isinstance(raw, dict) and "value" in raw:
             value = raw.get("value")
@@ -266,9 +266,9 @@ def validate_profile(industry_id: str, profile: dict[str, Any]) -> dict[str, Any
         "fields": fields,
         "warnings": warnings,
         "observed_fields": observed,
-        "expected_fields": len(spec.fields),
+        "expected_fields": len(task.fields),
         "missing_fields": missing,
-        "data_completeness": observed / max(1, len(spec.fields)),
+        "data_completeness": observed / max(1, len(task.fields)),
     }
 
 
@@ -297,169 +297,205 @@ def _prediction(model: Any, feature_names: list[str], values: dict[str, Any]) ->
     return float(model.predict_proba(row)[0, 1])
 
 
-def _recommendations(industry_id: str, values: dict[str, Any], probability: float) -> list[dict[str, str]]:
-    if industry_id == "banking":
+def _reference_attributions(
+    model: Any, features: list[str], reference: dict[str, Any], values: dict[str, Any], regression: bool,
+) -> dict[str, Any]:
+    """Approximate interventional Shapley values against one fixed reference row.
+
+    Each permutation telescopes from the reference to the actual model input.
+    Pairing orders with their reversals reduces variation from the sampled orders.
+    """
+    rng = np.random.default_rng(20261230)
+    orders = []
+    for _ in range(8):
+        order = list(rng.permutation(features))
+        orders.extend([order, list(reversed(order))])
+    rows = []
+    for order in orders:
+        current = {key: reference.get(key) for key in features}
+        rows.append(dict(current))
+        for key in order:
+            current[key] = values.get(key) if values.get(key) is not None else np.nan
+            rows.append(dict(current))
+    frame = pd.DataFrame(rows, columns=features)
+    if regression:
+        outputs = np.maximum(0, np.asarray(model.predict(frame), dtype=float))
+    else:
+        outputs = np.asarray(model.predict_proba(frame)[:, 1], dtype=float)
+    outputs = outputs.reshape(len(orders), len(features) + 1)
+    changes = {key: [] for key in features}
+    for index, order in enumerate(orders):
+        for step, key in enumerate(order):
+            changes[key].append(float(outputs[index, step + 1] - outputs[index, step]))
+    attributions = sorted(
+        [{"feature": key, "value": float(np.mean(changes[key]))} for key in features],
+        key=lambda item: abs(item["value"]), reverse=True,
+    )
+    return {
+        "method": "Approximate interventional Shapley values using 16 feature orders and one fixed reference profile",
+        "base_value": float(outputs[0, 0]), "output_value": float(outputs[0, -1]),
+        "unit": "GBP" if regression else "probability points", "attributions": attributions,
+        "limitations": "Values depend on the chosen reference and feature order sampling. They explain model output and do not establish causes.",
+    }
+
+
+def _recommendations(industry_id: str, task_id: str, values: dict[str, Any], score: float) -> list[dict[str, str]]:
+    if task_id == "credit_card_attrition":
+        return [{
+            "title": "Review account-engagement context",
+            "basis": f"The retrospective benchmark model returned an attrition probability of {score:.1%}.",
+            "action": "Review the source-window account activity with a person. The file has no dated prospective cutoff, and this score does not establish that an outreach action will prevent attrition.",
+        }]
+    if task_id == "iranian_telecom_churn":
+        complaints = values.get("complains")
+        return [{
+            "title": "Review reported service experience",
+            "basis": "The UCI research model scores historical churn from first-nine-month service and usage features.",
+            "action": "Review complaints and usage context with a person. The result is a historical benchmark score, not evidence that a specific intervention changes churn.",
+        }] if complaints else [{
+            "title": "Review usage and plan context",
+            "basis": "The UCI research model scores historical churn from first-nine-month service and usage features.",
+            "action": "Use the score only for research triage and confirm the record’s context before considering outreach.",
+        }]
+    if task_id == "term_deposit_adoption":
         return [{
             "title": "Review the campaign context",
-            "basis": f"The historical term-deposit adoption score is {probability:.1%}.",
+            "basis": f"The historical term-deposit adoption score is {score:.1%}.",
             "action": "Use this as a research signal for human review of the campaign record. It does not estimate creditworthiness or prove that a different contact strategy would change the outcome.",
         }]
-    if industry_id == "retail":
+    if task_id == "repeat_purchase_90d":
         recency = values.get("recency_days")
         frequency = values.get("orders_180d")
-        if recency is not None and frequency is not None:
-            return [{
-                "title": "Review purchase recency and history",
-                "basis": f"The validated profile contains {int(frequency)} orders in the prior 180 days and {int(recency)} days since the last purchase; the model estimates a {probability:.1%} chance of another purchase in the next 90 days.",
-                "action": "Review the underlying order history and customer context before considering outreach. The score is predictive and does not establish an intervention effect.",
-            }]
-    if industry_id == "telecommunications":
+        basis = f"The profile has {int(frequency)} orders in the prior 180 days and {int(recency)} days since last purchase; estimated 90-day repeat-purchase probability is {score:.1%}." if recency is not None and frequency is not None else f"Estimated 90-day repeat-purchase probability is {score:.1%}."
+        return [{"title": "Review purchase recency and history", "basis": basis, "action": "Review the underlying order history before considering outreach. The score is predictive and does not establish an intervention effect."}]
+    if task_id == "revenue_forecast_90d":
+        return [{
+            "title": "Review the short-horizon revenue estimate",
+            "basis": f"The model forecasts about £{score:,.2f} in gross completed-purchase revenue over the next 90 days for this research cohort.",
+            "action": "Check recent order and cancellation records. This is revenue, not margin, profit, or lifetime value, and it does not estimate the effect of an intervention.",
+        }]
+    if task_id == "customer_churn":
         calls = values.get("Customer service calls")
         if calls is not None and calls >= 4:
-            return [{
-                "title": "Review repeated support contacts",
-                "basis": f"The profile reports {int(calls)} support contacts and the preserved champion returned a {probability:.1%} churn probability.",
-                "action": "Have a person review whether the recorded contacts point to unresolved service questions. This is a review prompt, not evidence that an intervention will prevent churn.",
-            }]
-    return [{
-        "title": "Check data and customer context",
-        "basis": f"The registered model returned a {probability:.1%} task probability.",
-        "action": "Review the underlying records and any missing inputs before using the score in research or planning.",
-    }]
+            return [{"title": "Review repeated support contacts", "basis": f"The profile reports {int(calls)} support contacts and the preserved champion returned a {score:.1%} churn probability.", "action": "Review whether the recorded contacts point to unresolved service questions. This is a review prompt, not evidence that an intervention will prevent churn."}]
+    if task_id == "subscription_churn":
+        return [{"title": "SaaS prediction unavailable", "basis": "No suitable rights-cleared SaaS outcome model passed independent evaluation.", "action": "Use the schema and uploaded-data analysis tools for descriptive work; do not treat a profile-only score as a prediction."}]
+    return [{"title": "Check data and customer context", "basis": f"The registered model returned {score:.1%} for the explicitly named task.", "action": "Review the underlying records and any missing inputs before using the result in research or planning."}]
 
 
-def analyze_customer(industry_id: str, profile: dict[str, Any]) -> dict[str, Any]:
-    spec = get_industry(industry_id)
-    checked = validate_profile(industry_id, profile)
+def analyze_customer(industry_id: str, profile: dict[str, Any], task_id: str | None = None) -> dict[str, Any]:
+    get_industry(industry_id)
+    task = get_analysis_task(industry_id, task_id)
+    checked = validate_profile(industry_id, profile, task.id)
     invalid = [item["key"] for item in checked["fields"] if item["status"] in {"invalid", "contradictory"}]
     now = datetime.now(timezone.utc).isoformat()
+    missing_data = {"fields": checked["missing_fields"], "observed": checked["observed_fields"], "expected": checked["expected_fields"], "completeness": checked["data_completeness"]}
+    base = {
+        "industry": industry_id, "task": task.id, "task_label": task.label,
+        "result_kind": task.output_kind, "prediction": None, "prediction_value": None,
+        "probability": None, "risk_category": None, "missing_data": missing_data,
+        "model_version": task.model_version, "dataset_version": task.dataset_name,
+        "execution_timestamp": now,
+    }
     if invalid:
-        return {
-            "status": "needs_correction",
-            "industry": industry_id,
-            "task": spec.supported_tasks[0],
-            "prediction": None,
-            "probability": None,
-            "risk_category": None,
-            "explanation": "Correct or resolve the highlighted fields before analysis.",
-            "missing_data": {"fields": checked["missing_fields"], "observed": checked["observed_fields"], "expected": checked["expected_fields"], "completeness": checked["data_completeness"]},
-            "warnings": checked["warnings"],
-            "model_version": spec.model_version,
-            "dataset_version": spec.dataset_name,
-            "execution_timestamp": now,
-        }
-    if spec.model_id is None:
-        return {
-            "status": "unavailable",
-            "industry": industry_id,
-            "task": spec.supported_tasks[0],
-            "prediction": None,
-            "probability": None,
-            "risk_category": None,
-            "explanation": "The customer profile was validated, but a prediction model is unavailable because no suitable real-world, rights-cleared dataset has passed independent evaluation.",
-            "missing_data": {"fields": checked["missing_fields"], "observed": checked["observed_fields"], "expected": checked["expected_fields"], "completeness": checked["data_completeness"]},
-            "warnings": list(spec.warnings),
-            "model_version": None,
-            "dataset_version": None,
-            "execution_timestamp": now,
-        }
-    if checked["observed_fields"] < spec.min_observed_fields:
-        return {
-            "status": "insufficient_information",
-            "industry": industry_id,
-            "task": spec.supported_tasks[0],
-            "prediction": None,
-            "probability": None,
-            "risk_category": None,
-            "explanation": f"Only {checked['observed_fields']} usable fields were supplied; at least {spec.min_observed_fields} are required for this research model.",
-            "missing_data": {"fields": checked["missing_fields"], "observed": checked["observed_fields"], "expected": checked["expected_fields"], "completeness": checked["data_completeness"]},
-            "warnings": list(spec.warnings),
-            "model_version": spec.model_version,
-            "dataset_version": spec.dataset_name,
-            "execution_timestamp": now,
-        }
+        return {**base, "status": "needs_correction", "explanation": "Correct or resolve the highlighted fields before analysis.", "warnings": checked["warnings"]}
+    if task.engine == "unavailable" or (task.engine == "registered_model" and task.model_id is None):
+        return {**base, "status": "unavailable", "explanation": "The customer profile was validated, but no suitable real-world, rights-cleared customer-outcome dataset and model has passed independent evaluation for this task.", "warnings": list(task.warnings)}
+    if checked["observed_fields"] < task.min_observed_fields:
+        return {**base, "status": "insufficient_information", "explanation": f"Only {checked['observed_fields']} usable fields were supplied; at least {task.min_observed_fields} are required for this research model.", "warnings": list(task.warnings)}
 
     values = {key: entry["value"] for key, entry in checked["profile"].items()}
-    warnings = list(spec.warnings) + checked["warnings"]
+    warnings = list(task.warnings) + checked["warnings"]
     if checked["missing_fields"]:
         warnings.append(f"{len(checked['missing_fields'])} of {checked['expected_fields']} registered attributes are missing. The model applies its documented preprocessing; missingness reduces how directly this profile matches the evaluation data.")
     if any(entry["status"] in {"approximate", "estimated"} for entry in checked["profile"].values()):
-        warnings.append("At least one value is approximate or estimated. The model probability does not measure that input uncertainty.")
+        warnings.append("At least one value is approximate or estimated. The model output does not measure that input uncertainty.")
 
-    if industry_id == "telecommunications":
+    if task.engine == "legacy_telecom":
         from _engine import get_predictor
 
         predictor = get_predictor()
-        source_values = {key: values.get(key) for key in (field.key for field in spec.fields)}
+        source_values = {key: values.get(key) for key in (field.key for field in task.fields)}
         scored = predictor.predict_single(source_values, threshold=0.5, explain_sensitivities=True)
-        probability = float(scored["churn_probability"])
-        model_version = str(predictor.metadata.get("champion_model_name", "existing telecom champion"))
-        evaluation = predictor.metadata.get("evaluation_model", {}).get("test_metrics", {})
-        contributions = [
-            {"feature": item["feature"], "delta_vs_reference": float(item["score_delta_vs_typical"]), "method": "one-feature-at-a-time reference sensitivity"}
-            for item in scored.get("top_sensitivity_signals", [])
-        ]
-        dataset_version = str(predictor.metadata.get("training_dataset", "lineage unresolved"))
-        target_positive = probability >= 0.5
-        task = "customer_churn"
-        prediction = "Likely to churn" if target_positive else "Less likely to churn"
-        task_label = "churn probability"
+        score = float(scored["churn_probability"])
+        metadata = predictor.metadata
+        model_version = str(metadata.get("champion_model_name", "existing telecom champion"))
+        evaluation = metadata.get("evaluation_model", {}).get("test_metrics", {})
+        dataset_version = str(metadata.get("training_dataset", "lineage unresolved"))
+        contributions = [{
+            "feature": item["feature"], "delta_vs_reference": float(item["score_delta_vs_typical"]),
+            "method": "one-feature-at-a-time reference sensitivity",
+        } for item in scored.get("top_sensitivity_signals", [])]
+        prediction = "Likely to churn" if score >= 0.5 else "Less likely to churn"
+        result = {"prediction": prediction, "probability": score, "prediction_value": None, "result_kind": "probability"}
+        local_explanation = None
     else:
-        model, metadata = _load_model_bundle(spec.model_id)
+        model, metadata = _load_model_bundle(task.model_id or "")
         feature_names = list(metadata["feature_definitions"])
-        probability = _prediction(model, feature_names, values)
+        row = pd.DataFrame([{key: values.get(key) if values.get(key) is not None else np.nan for key in feature_names}], columns=feature_names)
         reference = metadata.get("reference_profile", {})
-        base_probability = _prediction(model, feature_names, reference)
+        local_explanation = _reference_attributions(model, feature_names, reference, values, task.output_kind == "regression")
+        reference_row = pd.DataFrame([{key: reference.get(key) for key in feature_names}], columns=feature_names)
         contributions = []
-        for feature_name in feature_names:
-            if values.get(feature_name) is None:
-                continue
-            changed = dict(reference)
-            changed[feature_name] = values[feature_name]
-            changed_probability = _prediction(model, feature_names, changed)
-            contributions.append({
-                "feature": feature_name,
-                "delta_vs_reference": float(changed_probability - base_probability),
-                "method": "one-feature-at-a-time reference sensitivity",
-            })
+        if task.output_kind == "regression":
+            score = max(0.0, float(model.predict(row)[0]))
+            base_score = max(0.0, float(model.predict(reference_row)[0]))
+            for feature_name in feature_names:
+                if values.get(feature_name) is None:
+                    continue
+                changed = dict(reference)
+                changed[feature_name] = values[feature_name]
+                changed_score = max(0.0, float(model.predict(pd.DataFrame([changed], columns=feature_names))[0]))
+                contributions.append({"feature": feature_name, "delta_vs_reference": float(changed_score - base_score), "method": "one-feature-at-a-time reference sensitivity"})
+            contributions.sort(key=lambda item: abs(item["delta_vs_reference"]), reverse=True)
+            result = {"prediction": f"Estimated gross completed-purchase revenue over the next 90 days: £{score:,.2f}", "probability": None, "prediction_value": score, "result_kind": "regression", "prediction_semantics": "Revenue estimate for a defined 90-day window; not customer confidence, profit, or lifetime value."}
+        else:
+            score = float(model.predict_proba(row)[0, 1])
+            base_score = float(model.predict_proba(reference_row)[0, 1])
+            for feature_name in feature_names:
+                if values.get(feature_name) is None:
+                    continue
+                changed = dict(reference)
+                changed[feature_name] = values[feature_name]
+                changed_score = float(model.predict_proba(pd.DataFrame([changed], columns=feature_names))[0, 1])
+                contributions.append({"feature": feature_name, "delta_vs_reference": float(changed_score - base_score), "method": "one-feature-at-a-time reference sensitivity"})
+            if task.id == "credit_card_attrition":
+                prediction = "Historical attrition label more likely" if score >= 0.5 else "Historical existing-customer label more likely"
+            elif task.id == "iranian_telecom_churn":
+                prediction = "Historical churn label more likely" if score >= 0.5 else "Historical non-churn label more likely"
+            elif task.id == "term_deposit_adoption":
+                prediction = "Term-deposit subscription predicted" if score >= 0.5 else "Term-deposit subscription not predicted"
+            else:
+                prediction = "Repeat purchase predicted" if score >= 0.5 else "Repeat purchase not predicted"
+            result = {"prediction": prediction, "probability": score, "prediction_value": None, "result_kind": "probability", "probability_semantics": f"Model probability for the documented outcome. {task.target_definition} This is separate from customer confidence and data completeness."}
         contributions.sort(key=lambda item: abs(item["delta_vs_reference"]), reverse=True)
         contributions = contributions[:8]
-        model_version = metadata["version"]
-        dataset_version = metadata["dataset"].get("version")
+        model_version = str(metadata["version"])
+        dataset_version = str(metadata["dataset"].get("version"))
         evaluation = metadata.get("test_metrics", {})
-        target_positive = probability >= 0.5
-        task = spec.supported_tasks[0]
-        if industry_id == "banking":
-            prediction = "Term-deposit subscription predicted" if target_positive else "Term-deposit subscription not predicted"
-            task_label = "term-deposit subscription probability"
-        else:
-            prediction = "Repeat purchase predicted" if target_positive else "Repeat purchase not predicted"
-            task_label = "repeat-purchase-within-90-days probability"
 
+    score_for_recommendation = float(result["prediction_value"] if result["result_kind"] == "regression" else result["probability"])
+    explanation = "The one-at-a-time values show model sensitivities against a reference profile. The separate approximate Shapley values sum to the difference from that reference. Both depend on the reference and do not establish causal effects."
+    if task.engine == "legacy_telecom":
+        explanation = "The listed values show one-at-a-time model sensitivities against a reference profile. They are not additive attributions or causal effects."
+    if task.output_kind == "regression":
+        explanation = "The forecast is a model estimate of gross completed-purchase revenue for one 90-day window. Individual feature values show one-at-a-time reference sensitivities, not profit, lifetime value, or causal effects."
     return {
-        "status": "scored",
-        "industry": industry_id,
-        "task": task,
-        "prediction": prediction,
-        "probability": probability,
-        "probability_semantics": f"Model probability for {task_label}; not customer confidence, data completeness, or a causal effect.",
-        "risk_category": None,
-        "feature_contributions": contributions,
-        "explanation": "The listed feature values show one-at-a-time score differences from a reference profile. They are model sensitivities, not causes or intervention effects.",
-        "recommendations": _recommendations(industry_id, values, probability),
-        "missing_data": {"fields": checked["missing_fields"], "observed": checked["observed_fields"], "expected": checked["expected_fields"], "completeness": checked["data_completeness"]},
-        "warnings": warnings,
-        "model_version": model_version,
-        "dataset_version": dataset_version,
-        "evaluation_metadata": evaluation,
-        "execution_timestamp": now,
+        **base, **result, "status": "scored", "feature_contributions": contributions,
+        "local_explanation": local_explanation,
+        "explanation": explanation, "recommendations": _recommendations(industry_id, task.id, values, score_for_recommendation),
+        "missing_data": missing_data, "warnings": warnings, "model_version": model_version,
+        "dataset_version": dataset_version, "evaluation_metadata": evaluation,
     }
 
 
 def _read_csv(csv_text: str) -> tuple[pd.DataFrame, str]:
     if not isinstance(csv_text, str) or not csv_text.strip():
         raise ValueError("Choose a non-empty CSV file.")
-    encoded = csv_text.encode("utf-8")
+    try:
+        encoded = csv_text.encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise ValueError("This file contains text that cannot be encoded as UTF-8.") from error
     if len(encoded) > MAX_CSV_BYTES:
         raise ValueError("CSV files must be 3.8 MB or smaller.")
     if "\x00" in csv_text:
@@ -518,8 +554,8 @@ def _column_report(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return reports
 
 
-def profile_dataset(industry_id: str, csv_text: str) -> dict[str, Any]:
-    spec = get_industry(industry_id)
+def profile_dataset(industry_id: str, csv_text: str, task_id: str | None = None) -> dict[str, Any]:
+    task = get_analysis_task(industry_id, task_id)
     frame, fingerprint = _read_csv(csv_text)
     columns = _column_report(frame)
     names = [item["name"] for item in columns]
@@ -527,7 +563,7 @@ def profile_dataset(industry_id: str, csv_text: str) -> dict[str, Any]:
     target_candidates = [name for name in names if any(alias in name.casefold() for alias in target_aliases)]
     suggestions: dict[str, str] = {}
     normalized_names = {re.sub(r"[^a-z0-9]+", "", name.casefold()): name for name in names}
-    for field_spec in spec.fields:
+    for field_spec in task.fields:
         candidates = (field_spec.key, field_spec.label, *field_spec.aliases)
         for candidate in candidates:
             normalized = re.sub(r"[^a-z0-9]+", "", candidate.casefold())
@@ -542,7 +578,7 @@ def profile_dataset(industry_id: str, csv_text: str) -> dict[str, Any]:
         "missing_cells": int(frame.isna().sum().sum()),
         "target_candidates": target_candidates,
         "suggested_mapping": suggestions,
-        "industry_fields": [{"key": field.key, "label": field.label, "kind": field.kind, "unit": field.unit} for field in spec.fields],
+        "industry_fields": [{"key": field.key, "label": field.label, "kind": field.kind, "unit": field.unit} for field in task.fields],
         "dataset_fingerprint": fingerprint,
         "data_retention": "Processed in request memory; not written to disk or logged.",
         "warnings": [
@@ -586,7 +622,7 @@ def _distribution(series: pd.Series, label: str) -> dict[str, Any]:
     return {"type": "category_bar", "label": label, "count": int(series.notna().sum()), "missing": int(series.isna().sum()), "bars": [{"label": str(key)[:60], "count": int(value)} for key, value in counts.items()]}
 
 
-def _group_positive_rates(frame: pd.DataFrame, group: str, target: str, positive_value: str | None) -> dict[str, Any]:
+def _group_positive_rates(frame: pd.DataFrame, group: str, target: str, positive_value: str | None, ascending: bool = False) -> dict[str, Any]:
     positive = frame[target].map(lambda value: _truthy(value, positive_value))
     work = pd.DataFrame({"group": frame[group].astype("string").fillna("(missing)"), "positive": positive})
     rows = []
@@ -594,7 +630,7 @@ def _group_positive_rates(frame: pd.DataFrame, group: str, target: str, positive
         valid = subset["positive"].dropna()
         rows.append({"group": str(name)[:60], "customers": int(len(valid)), "positive_rate": float(valid.mean()) if len(valid) else None})
     rows = [item for item in rows if item["positive_rate"] is not None and item["customers"] >= 3]
-    rows.sort(key=lambda item: item["positive_rate"], reverse=True)
+    rows.sort(key=lambda item: item["positive_rate"], reverse=not ascending)
     return {"group_column": group, "target_column": target, "groups": rows[:20]}
 
 
@@ -629,8 +665,8 @@ def _association_summary(frame: pd.DataFrame, target: str, positive_value: str |
     return sorted(rows, key=lambda item: item["association_strength"], reverse=True)[:10]
 
 
-def analyze_dataset(industry_id: str, csv_text: str, mapping: dict[str, Any], question: str) -> dict[str, Any]:
-    spec = get_industry(industry_id)
+def analyze_dataset(industry_id: str, csv_text: str, mapping: dict[str, Any], question: str, task_id: str | None = None) -> dict[str, Any]:
+    task = get_analysis_task(industry_id, task_id)
     if not isinstance(question, str) or not question.strip():
         raise ValueError("Enter a question about the uploaded dataset.")
     if len(question) > 500:
@@ -651,12 +687,12 @@ def analyze_dataset(industry_id: str, csv_text: str, mapping: dict[str, Any], qu
     attributes = mapping.get("attributes", {})
     if not isinstance(attributes, dict):
         raise ValueError("Industry attribute mapping must be an object.")
-    known_fields = {item.key: item for item in spec.fields}
+    known_fields = {item.key: item for item in task.fields}
     unknown_attributes = set(attributes) - set(known_fields)
     if unknown_attributes:
         raise ValueError("One or more mapped attributes are not part of this industry schema.")
     for field_key, column_name in attributes.items():
-        if column_name not in columns:
+        if not isinstance(column_name, str) or column_name not in columns:
             raise ValueError("An industry attribute mapping refers to a column that is no longer present.")
     for name in (target, group):
         if name not in (None, "") and name not in columns:
@@ -728,11 +764,13 @@ def analyze_dataset(industry_id: str, csv_text: str, mapping: dict[str, Any], qu
         facts["target_column"] = target
         facts["target_summary"] = _target_summary(frame[target], positive_value)
         if group in columns:
-            grouped = _group_positive_rates(frame, group, target, positive_value)
+            lowest_first = bool(re.search(r"\b(?:lowest|least|smallest|fewest)\b", text))
+            grouped = _group_positive_rates(frame, group, target, positive_value, ascending=lowest_first)
             facts["group_comparison"] = grouped
             chart = {"type": "group_rate_bar", "label": f"Positive rate by {group}", "bars": [{"label": item["group"], "value": item["positive_rate"], "count": item["customers"]} for item in grouped["groups"]]}
             intent = "compare_target_rate_by_group"
-            explanation = f"Computed the positive outcome rate for {len(grouped['groups'])} groups of {group}, using {target} as the mapped target."
+            ordering = "lowest" if lowest_first else "highest"
+            explanation = f"Computed and sorted the {ordering} positive outcome rates for {len(grouped['groups'])} groups of {group}, using {target} as the mapped target."
         else:
             intent = "target_summary"
             explanation = f"Computed the selected target distribution for {target}. Map a segment column to compare groups."
@@ -767,23 +805,200 @@ def analyze_dataset(industry_id: str, csv_text: str, mapping: dict[str, Any], qu
     }
 
 
+def _bounded_history(history: Any) -> list[dict[str, str]]:
+    if not isinstance(history, list):
+        return []
+    bounded: list[dict[str, str]] = []
+    for item in history[-8:]:
+        if not isinstance(item, dict) or item.get("role") not in {"user", "assistant"}:
+            continue
+        content = item.get("content")
+        if isinstance(content, str) and content.strip():
+            bounded.append({"role": item["role"], "content": content[:500]})
+    return bounded
+
+
+def route_analysis_request(description: str) -> dict[str, Any]:
+    if not isinstance(description, str) or not description.strip() or len(description) > MAX_DESCRIPTION_CHARS:
+        raise ValueError("Describe the analysis in 3,000 characters or fewer.")
+    text = description.casefold()
+    industries = {
+        "telecommunications": r"\b(?:telecom|telecommunications|carrier|mobile provider|phone plan|calls|sms)\b",
+        "banking": r"\b(?:bank|banking|financial services|credit card|deposits?|cardholder)\b",
+        "retail": r"\b(?:retail|e-commerce|ecommerce|shopping|purchase|orders?|store)\b",
+        "saas": r"\b(?:saas|software as a service|subscription software|workspace seats)\b",
+    }
+    matched = [key for key, pattern in industries.items() if re.search(pattern, text)]
+    candidates: list[dict[str, str]] = []
+    for industry in matched:
+        if industry == "telecommunications":
+            candidates.append({"industry": industry, "task_id": "iranian_telecom_churn"})
+        elif industry == "banking":
+            if re.search(r"\b(?:deposit|campaign|uptake|adoption)\b", text):
+                candidates.append({"industry": industry, "task_id": "term_deposit_adoption"})
+            if re.search(r"\b(?:attrition|attrited|churn|cancel|cancellation|leaving)\b", text):
+                candidates.append({"industry": industry, "task_id": "credit_card_attrition"})
+            if not any(item["industry"] == industry for item in candidates):
+                candidates.extend([{"industry": industry, "task_id": task} for task in ("credit_card_attrition", "term_deposit_adoption")])
+        elif industry == "retail":
+            if re.search(r"\b(?:revenue|sales value|value|spend forecast|ltv|lifetime)\b", text):
+                candidates.append({"industry": industry, "task_id": "revenue_forecast_90d"})
+            if re.search(r"\b(?:repeat|purchase again|repurchase)\b", text):
+                candidates.append({"industry": industry, "task_id": "repeat_purchase_90d"})
+            if not any(item["industry"] == industry for item in candidates):
+                candidates.extend([{"industry": industry, "task_id": task} for task in ("repeat_purchase_90d", "revenue_forecast_90d")])
+        else:
+            candidates.append({"industry": industry, "task_id": "subscription_churn"})
+    lifetime = bool(re.search(r"\b(?:ltv|lifetime value)\b", text))
+    return {
+        "status": "suggested" if len(candidates) == 1 else "clarify",
+        "candidates": candidates,
+        "message": ("The available retail value task forecasts gross revenue for 90 days. Lifetime value is unavailable." if lifetime else
+                    "Review the suggested task before continuing." if len(candidates) == 1 else
+                    "Choose the industry and outcome you want to analyze."),
+    }
+
+
+def customer_followup(
+    industry_id: str, profile: dict[str, Any], question: str,
+    task_id: str | None = None, history: Any = None,
+) -> dict[str, Any]:
+    task = get_analysis_task(industry_id, task_id)
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("Ask a question about this customer analysis.")
+    if len(question) > 500:
+        raise ValueError("Follow-up questions must be 500 characters or fewer.")
+    prior_turns = _bounded_history(history)
+    parsed = parse_customer_description(industry_id, question, task.id)
+    current = validate_profile(industry_id, profile, task.id)["profile"]
+    changed: list[dict[str, Any]] = []
+    merged = dict(current)
+    for field in task.fields:
+        proposed = parsed["profile"].get(field.key, {})
+        old = current.get(field.key, _value_entry(None, "unknown", "not_supplied"))
+        if proposed.get("value") is None or proposed.get("status") in {"invalid", "contradictory", "unknown"}:
+            continue
+        if proposed.get("value") != old.get("value"):
+            merged[field.key] = {**proposed, "origin": "followup_correction"}
+            changed.append({"key": field.key, "label": field.label, "previous": old.get("value"), "value": proposed["value"], "status": proposed.get("status", "explicit")})
+
+    result = analyze_customer(industry_id, merged, task.id)
+    corrections_needing_clarification = [
+        {"key": field["key"], "label": field["label"], "status": field["status"]}
+        for field in parsed["fields"] if field["status"] in {"invalid", "contradictory"}
+    ]
+    if corrections_needing_clarification and not changed:
+        names = ", ".join(item["label"] for item in corrections_needing_clarification[:4])
+        return {
+            "status": "needs_clarification",
+            "message": f"I could not apply that correction because {names} has an invalid or conflicting value. Give one value within the displayed range.",
+            "correction_fields": corrections_needing_clarification,
+            "result": result, "updated_profile": current,
+            "history_turns_used": len(prior_turns),
+        }
+    if changed:
+        prefix = "I updated the explicitly stated field values and recomputed the selected model. This is a model scenario, not a causal estimate."
+        result["explanation"] = f"{prefix} {result.get('explanation', '')}".strip()
+        return {
+            "status": "scenario_updated", "message": prefix, "changes": changed,
+            "updated_profile": result.get("missing_data") and validate_profile(industry_id, merged, task.id)["profile"],
+            "result": result, "history_turns_used": len(prior_turns),
+        }
+
+    normalized = question.casefold()
+    if re.search(r"\b(?:caus|cause|will (?:this|a)|would (?:this|a)|prevent|intervention|impact of outreach)\b", normalized):
+        answer = "This analysis does not establish causes or intervention effects. Feature values are model sensitivities against a reference profile; a higher score cannot show that changing an input or contacting a customer would change the outcome."
+    elif re.search(r"\b(?:missing|what (?:else )?(?:do you need|information)|what should i provide|complete(?:ness)?)\b", normalized):
+        missing = result.get("missing_data", {}).get("fields", [])
+        labels = {field.key: field.label for field in task.fields}
+        answer = "No registered fields are missing." if not missing else "Still missing: " + ", ".join(labels.get(key, key) for key in missing[:8]) + ". You can edit those fields above or provide them here."
+    elif re.search(r"\b(?:why|explain|factor|signal|what went into|how (?:was|did) (?:the )?(?:score|result|forecast))\b", normalized):
+        if result.get("status") != "scored":
+            answer = result.get("explanation", "The current profile does not have a score to explain.")
+        else:
+            local = result.get("local_explanation") or {}
+            items = local.get("attributions", [])[:3]
+            if items:
+                unit = "GBP" if task.output_kind == "regression" else "probability points"
+                scale = 1 if task.output_kind == "regression" else 100
+                answer = "The largest approximate Shapley contributions relative to the fixed reference are " + "; ".join(
+                    f"{item['feature']} ({item['value'] * scale:+,.2f} {unit})" for item in items
+                ) + ". They explain this model output and do not establish causes."
+                return {"status": "answered", "message": answer, "result": result, "updated_profile": merged, "history_turns_used": len(prior_turns)}
+            items = result.get("feature_contributions", [])[:3]
+            if not items:
+                answer = "The current result has no individual model sensitivities available."
+            elif task.output_kind == "regression":
+                answer = "The largest one-at-a-time reference sensitivities are " + "; ".join(
+                    f"{item['feature']} ({item['delta_vs_reference']:+,.2f} GBP)" for item in items
+                ) + ". These are not additive feature attributions or causal effects."
+            else:
+                answer = "The largest one-at-a-time reference sensitivities are " + "; ".join(
+                    f"{item['feature']} ({item['delta_vs_reference'] * 100:+.1f} percentage points)" for item in items
+                ) + ". These are not additive feature attributions or causal effects."
+    elif re.search(r"\b(?:risk|priority|prioritize|high|low|likely)\b", normalized):
+        if result.get("status") != "scored":
+            answer = result.get("explanation", "This task cannot currently produce a score.")
+        elif result.get("probability") is not None:
+            probability = float(result["probability"])
+            direction = "at or above" if probability >= 0.5 else "below"
+            answer = f"The model probability is {probability:.1%}, {direction} its documented 50% classification threshold. That threshold is not a business priority policy, and this single profile cannot be ranked against a customer portfolio."
+        else:
+            answer = f"The current 90-day gross revenue estimate is £{float(result['prediction_value']):,.2f}. It is not a lifetime value or a portfolio ranking."
+    elif re.search(r"\b(?:compare|segment|portfolio|other customers|rank|highest group)\b", normalized):
+        answer = "A single-customer profile cannot identify higher-risk segments or rank customers. Upload a dataset and map its target and segment column to compute those descriptive comparisons."
+    elif prior_turns:
+        answer = "I kept the current customer profile and selected task in context. Ask about its missing fields, model score, explanation sensitivities, or enter a corrected value such as ‘set subscription tenure to 12 months’."
+    else:
+        answer = "I can explain the computed score, list missing fields, discuss non-causal model sensitivities, or recompute after a clearly stated field correction."
+    return {"status": "answered", "message": answer, "result": result, "updated_profile": merged, "history_turns_used": len(prior_turns)}
+
+
+def dataset_followup(
+    industry_id: str, csv_text: str, mapping: dict[str, Any], question: str,
+    task_id: str | None = None, history: Any = None,
+) -> dict[str, Any]:
+    prior_turns = _bounded_history(history)
+    effective_question = question
+    normalized = question.casefold().strip()
+    previous_user = next((item["content"] for item in reversed(prior_turns) if item["role"] == "user"), "")
+    if re.search(r"\b(?:lowest|least|smallest|opposite group)\b", normalized) and re.search(r"\b(?:group|segment|highest|most)\b", previous_user.casefold()):
+        effective_question = "Which groups have the lowest positive outcome rate?"
+    elif re.fullmatch(r"\s*(?:why|explain that|tell me more|more details|what does that mean)\s*[?.!]*\s*", normalized) and previous_user:
+        effective_question = previous_user
+    answer = analyze_dataset(industry_id, csv_text, mapping, effective_question, task_id)
+    answer["question"] = question
+    answer["contextual_question"] = effective_question if effective_question != question else None
+    answer["history_turns_used"] = len(prior_turns)
+    if effective_question != question:
+        answer["explanation"] = f"Using the same uploaded data and mapping, I treated this as a follow-up to the previous question. {answer['explanation']}"
+    return answer
+
+
 def handle_intelligence(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError("Request body must be an object.")
     action = payload.get("action")
     if action == "registry":
         return registry_payload()
+    if action == "route":
+        return route_analysis_request(payload.get("description", ""))
     industry_id = payload.get("industry")
     if not isinstance(industry_id, str):
         raise ValueError("Select a supported industry.")
+    task_id = payload.get("task_id")
+    if task_id is not None and not isinstance(task_id, str):
+        raise ValueError("Choose a supported analysis task for this industry.")
     if action == "extract":
-        return parse_customer_description(industry_id, payload.get("description", ""))
+        return parse_customer_description(industry_id, payload.get("description", ""), task_id)
     if action == "validate":
-        return validate_profile(industry_id, payload.get("profile", {}))
+        return validate_profile(industry_id, payload.get("profile", {}), task_id)
     if action == "predict":
-        return analyze_customer(industry_id, payload.get("profile", {}))
+        return analyze_customer(industry_id, payload.get("profile", {}), task_id)
+    if action == "customer_followup":
+        return customer_followup(industry_id, payload.get("profile", {}), payload.get("question", ""), task_id, payload.get("history"))
     if action == "dataset_profile":
-        return profile_dataset(industry_id, payload.get("csv", ""))
+        return profile_dataset(industry_id, payload.get("csv", ""), task_id)
     if action == "dataset_query":
-        return analyze_dataset(industry_id, payload.get("csv", ""), payload.get("mapping", {}), payload.get("question", ""))
+        return dataset_followup(industry_id, payload.get("csv", ""), payload.get("mapping", {}), payload.get("question", ""), task_id, payload.get("history"))
     raise ValueError("Choose a supported analysis operation.")
