@@ -48,7 +48,11 @@ The requested security and dependency verification was not completed. The local 
 
 ## Preview and release
 
-The implementation is on [PR #2](https://github.com/danygam123/churnMLPredictor/pull/2), on branch `codex/cram-v4-platform`. Remote results and the Preview link are recorded in the final handoff after the push.
+The implementation is on [PR #2](https://github.com/danygam123/churnMLPredictor/pull/2), on branch `codex/cram-v4-platform`. The product implementation is commit `dace6a2` and the historical test update is commit `33cddbc`.
+
+The [CI run for `33cddbc`](https://github.com/danygam123/churnMLPredictor/actions/runs/53028401667) passed frontend and local MLflow checks. The Python test step failed, so the backend/container and browser jobs were skipped. The public job page requires sign-in to view the detailed log, and the public annotation only reports exit code 1. The complete CI gate remains unverified.
+
+Vercel reported [deployment ready](https://vercel.com/dannygam220-2268s-projects/churn-ml-predictor/B9jx49AR7ELMR8MZAYh4S4D4JDv9) for [the Preview](https://churn-ml-predictor-git-codex-d3042f-dannygam220-2268s-projects.vercel.app). An unauthenticated request redirected to Vercel sign-in. The live application journeys therefore remain unverified.
 
 The screenshots below show the locally built application. They do not establish live Preview behavior.
 
