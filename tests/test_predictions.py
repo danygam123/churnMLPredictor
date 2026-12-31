@@ -3,6 +3,9 @@
 import pandas as pd
 import pytest
 from ml.predict import ChurnPredictor
+from legacy_v2 import CHAMPION_AVAILABLE, REASON
+
+pytestmark = pytest.mark.skipif(not CHAMPION_AVAILABLE, reason=REASON)
 
 
 def test_single_customer_prediction():

@@ -1,181 +1,64 @@
-# C.R.A.M. — Customer Retention and Analytics Model
+# C.R.A.M. V4
 
-Telecom customer churn research application. The production experience is
-**C.R.A.M. (Customer Retention and Analytics Model)**, a Next.js interface served by the
-C.R.A.M. V2 Python engine
-as Vercel serverless functions (`https://churn-ml-predictor.vercel.app/`). The
-Streamlit interfaces (V1 `app.py` and the Phase 3–7 V2 dashboard) were retired
-after the Vercel application reached full feature parity; they remain
-recoverable in git history.
+Customer Retention Analysis & Modeling is a chat-first research workspace for telecommunications, banking and financial services, and e-commerce and retail.
 
-## Application features
+## Start here
 
-- **Predict** — guided chat interview or quick form for a single customer,
-  with an estimated churn score, a "Likely / less likely" label at the
-  production 50% cutoff, a separate V2 risk band, one-at-a-time sensitivity
-  signals, and on-demand SHAP explanation from the fixed V2 reference
-  population.
-- **Portfolio** — CSV upload (Phase 3 validator + Phase 7 precheck: 4 MB /
-  10,000 rows on Vercel; a rejected file never replaces the working dataset),
-  headline metrics, risk-band distribution, group patterns, and an analytics
-  summary export. A de-identified 80-customer sample dataset loads in one
-  click.
-- **Customers** — searchable, filterable scored table with per-customer detail
-  (SHAP contributions, rule-based review suggestions), row hand-off to the
-  Simulation Lab, and the customer predictions export.
-- **Retention Strategies** — transparent, rule-based review suggestions with
-  priority, trigger explanations, and the retention recommendations export.
-  These are review prompts for human approval, not proven interventions.
-- **Simulation Lab** — up to three what-if scenarios per baseline, each
-  evaluated on a fresh copy through the serving predictor (predictive, not
-  causal).
-- **AI Analyst** — restricted natural-language analytics (Phase 6): eight
-  approved functions compute every number in Python; an optional server-side
-  Gemini key enables grounded narration that is validated against the computed
-  facts (facts-only mode works with no key). Chat history is bounded.
-- **Model Performance** — held-out metrics, missing-input sensitivity,
-  confusion matrix, the V2 champion's operating-point record (the Phase 1
-  cost-optimal threshold ≈ 0.0773 appears here only as an *evaluated operating
-  point*; the production binary decision stays at 0.5), calibration, global
-  Phase 2 SHAP importance, and the original Random Forest importance.
-- **Project Info / Settings** — research scope, supported schema, dataset
-  management, session risk-band adjustment, AI provider status, and privacy
-  disclosures.
+The landing page opens with a conversational composer, suggested questions, CSV import, and a sample library. Select a sample to open the analytical workspace alongside the chat. Conversations and loaded files remain in the current browser page's memory and are cleared on reload.
 
-Five CSV export families are supported: customer predictions, per-customer
-SHAP explanations, retention recommendations, the portfolio analytics summary,
-and global feature importance.
+## Supported tasks
 
-## Repository layout
+| Industry | Task | Availability |
+| --- | --- | --- |
+| Telecommunications | UCI Iranian Churn | Research prediction and explanations |
+| Telecommunications | Historical telecom champion | Historical record only, source rights unresolved |
+| Banking and financial services | Term-deposit campaign uptake | Research prediction and explanations |
+| Banking and financial services | Credit-card attrition | Historical record only, source rights unresolved |
+| E-commerce and retail | 90-day repeat purchase | Research prediction and explanations |
+| E-commerce and retail | 90-day gross revenue | Research forecast and explanations |
 
-```
-vercel-app/            production application (Vercel Root Directory)
-  app/                 Next.js client shell + views
-  api/                 Python serverless endpoints (score, explain, analyze,
-                       recommend, simulate, analyst)
-  _engine.py           shared engine wiring (limits, thresholds, serialization)
-  ml/                  the C.R.A.M. V2 engine (preprocessing, predict, explain,
-                       risk_intelligence, recommendations, simulation, analyst,
-                       evaluate, calibrate, train)
-  models/              V2 champion artifacts (HistGradientBoosting pipeline,
-                       evaluation record, SHAP reference population, metadata)
-  model_metadata.json  V1 Random Forest metadata (protected, byte-identical)
-  random_forest_model.joblib / model_features.py   protected V1 artifacts
-  public/              sample dataset + global feature importance CSV
-assets/                de-identified sample dataset + provenance
-data/raw/              raw training data (not tracked)
-tests/                 Python test suite (engine + API layer)
-docs/                  training output reports
-```
+Campaign uptake and attrition are different outcomes. Repeat purchase and gross revenue are different outcomes. The revenue forecast covers 90 days and does not estimate lifetime value or profit.
 
-## Run the production stack locally
+## Workflows
+
+Describe a customer, choose the matching task when prompted, review the extracted fields, and run the prediction. Correct fields or ask follow-up questions about the result. Missing fields remain visible and the model's fitted preprocessing handles missing inputs where the minimum observed-field requirement is met.
+
+Import a CSV and explicitly select its task, or choose a documented UCI sample. Review column mappings before scoring. The workspace provides data quality, outcome summaries, segment comparisons, distributions, associations, customer predictions, and model information. Dataset prediction batches support up to 1,000 rows. Larger files can still be profiled within the CSV limits.
+
+Local contributions use approximate interventional Shapley values against a fixed reference. Global importance uses held-out permutation importance. One-at-a-time sensitivities are available separately. These describe model behavior and do not establish causal effects.
+
+The analyst uses deterministic parsing and bounded analytical operations. Unsupported questions receive a clear response. No paid language model is required.
+
+## Local development
+
+Use Node.js 22 or newer and the Python version specified in `vercel-app/.python-version`.
 
 ```powershell
-cd vercel-app
-npm install
+python -m pip install -r vercel-app/requirements.txt -r vercel-app/backend/requirements.txt
+Set-Location vercel-app
+npm ci
+npm run typecheck
+npm run test
 npm run build
-npm run start          # Next.js on :3000
-# The approved zero-cost full-stack check starts authenticated FastAPI,
-# server-side Vercel-handler proxy adapters, Next.js, and Playwright locally:
 npm run test:e2e
 ```
 
-## Tests
+The browser test runner starts the local application and Python handlers. Install the matching Playwright Chromium browser before running it. The test runner accepts a `PYTHON` environment variable for the Python executable. `npm run dev` alone serves the frontend. Vercel's local development environment can also serve the Python functions.
 
-```powershell
-# Python engine + API layer (from the repo root)
-venv\Scripts\python.exe -m pytest -q
+The Vercel project root is `vercel-app`. The existing Preview deployment uses Next.js and Python serverless functions. No additional hosted API, database, paid model provider, or billing activation is required for this implementation. Production requires a separate authorization.
 
-# Frontend unit tests (Vitest)
-cd vercel-app && npm run test
+## Research and privacy limits
 
-# End-to-end journeys (Playwright; builds and orchestrates the full stack)
-cd vercel-app && npm run test:e2e
-```
+Use synthetic or appropriately prepared research data. Avoid uploading confidential or sensitive customer data. The current workspace has no verified user or tenant boundary. CSV content is sent to the application for analysis and kept in the browser's page memory while the workspace is open.
 
-## C.R.A.M. V3 engineering
+Historical test metrics do not establish performance on a new population. See [dataset provenance and model cards](docs/V4_DATASET_PROVENANCE_AND_MODEL_CARDS.md), [architecture](docs/V4_ARCHITECTURE.md), and [testing and deployment](docs/V4_TESTING_DEPLOYMENT_AND_LIMITATIONS.md).
 
-The V3 architecture and local implementation report are in
-[`docs/V3_ENGINEERING_IMPLEMENTATION_REPORT.md`](docs/V3_ENGINEERING_IMPLEMENTATION_REPORT.md).
-The independent post-implementation audit, verification results, performance
-investigation, and deployment plan are in
-[`docs/V3_POST_IMPLEMENTATION_AUDIT.md`](docs/V3_POST_IMPLEMENTATION_AUDIT.md).
-Vercel remains the production frontend and serverless API runtime. FastAPI is
-used as an authenticated local adapter for development and tests; it is not a
-separate production service. V3.5 preserves the deployed Vercel architecture,
-uses no customer database, and keeps MLflow local by default. See
-[`docs/V3_5_ZERO_COST_ARCHITECTURE.md`](docs/V3_5_ZERO_COST_ARCHITECTURE.md)
-for the current design and cost boundary. See the
-[`V3_5_ARCHITECTURE.md`](docs/V3_5_ARCHITECTURE.md),
-[`V3_5_DEPLOYMENT_GUIDE.md`](docs/V3_5_DEPLOYMENT_GUIDE.md), and
-[`V3_5_RELEASE_NOTES.md`](docs/V3_5_RELEASE_NOTES.md) for closeout details.
+## Local screenshots
 
-## AI Analyst configuration
+![Chat landing](docs/images/v4-chat-landing.png)
 
-The analyst runs in facts-only mode with no configuration. To enable
-language-model narration, set `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) as a
-Vercel environment variable. The key is read server-side only, is never
-returned to the browser, and requests send only column names, dataset
-metadata, and aggregate computed facts — never raw rows or identifiers.
+![Dataset workspace](docs/images/v4-dataset-workspace.png)
 
-## Dataset provenance and training gate
+The screenshots show the locally built application. Preview verification status is recorded in the completion report.
 
-The local training CSVs have recorded SHA-256 hashes and are checked by
-`scripts/verify_dataset_provenance.py`. Activate the project's Python
-environment, then run that read-only check from the repository root with:
-
-```powershell
-python scripts/verify_dataset_provenance.py
-```
-
-The project owner identifies the Mendeley v1 CSV as the original historical
-C.R.A.M. dataset; its local SHA-256 matches the published file hash. That
-business-customer file is not the 3,333-row dataset behind the current champion:
-the hashes, row count, and schema differ, and no reproducible transformation or
-split connects them. A Kaggle listing investigated for the current champion
-files reports license `Unknown`, so rights for training and distributing new
-derived model weights remain unresolved. Do not run a download or retraining
-workflow or publish derived artifacts until the applicable rights are
-established. The existing production champion and its historical evaluation
-remain unchanged. See
-[`docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md`](docs/V3_5_DATASET_PROVENANCE_AND_MODEL_EVALUATION.md)
-for lineage evidence, hash records, quality checks, and the unresolved blocker.
-
-## Prediction semantics
-
-- The binary customer decision stays at the established **0.5** cutoff
-  ("Likely / less likely to churn") everywhere in the product.
-- V2 **risk bands** (Low / Medium / High) are a separate, session-adjustable
-  classification defaulting to the Phase 5 metadata thresholds.
-- Unknown numeric inputs are filled using feature medians saved from the
-  training data and are disclosed per customer; predictions with several
-  unknown details are flagged as less dependable.
-- The interface uses 13 customer facts; usage-charge fields are derived from
-  minutes using the serving feature builder's per-minute rates. The raw
-  research files have a documented one-cent discrepancy in some charge cells;
-  see the provenance record.
-
-## Phase history
-
-Phase documents are preserved as the engineering record of the Streamlit-era
-work (the engine and its guarantees carry over unchanged into the Vercel
-application):
-
-- Phase 1: baseline + cost framework (`PHASE_1_FINAL_SIGNOFF.md`)
-- Phase 2: SHAP explanation layer (`PHASE_2_FINAL_SIGNOFF.md`,
-  `PHASE_2_PRESERVATION_REPORT.md`)
-- Phase 3: risk-intelligence dashboard (`PHASE_3_FINAL_HANDOFF.md`,
-  `PHASE_3_FINAL_VERIFICATION.md`)
-- Phase 4: retention recommendations (`PHASE_4_FINAL_HANDOFF.md`,
-  `PHASE_4_FINAL_SIGNOFF.md`, `PHASE_4_FINAL_VERIFICATION.md`,
-  `PHASE_4_INDEPENDENT_AUDIT.md`)
-- Phase 5: simulation lab (`PHASE_5_FINAL_HANDOFF.md`,
-  `PHASE_5_FINAL_SIGNOFF.md`, `PHASE_5_FINAL_VERIFICATION.md`,
-  `PHASE_5_FINAL_INDEPENDENT_REVIEW.md`)
-- Phase 6: restricted AI analyst (`PHASE_6_FINAL_HANDOFF.md`,
-  `PHASE_6_FINAL_SIGNOFF.md`, `PHASE_6_FINAL_VERIFICATION.md`,
-  `PHASE_6_REMEDIATION_REPORT.md`)
-- Phase 7: final SaaS experience + migration
-  (`PHASE_7_FINAL_HANDOFF.md`, `PHASE_7_FINAL_SIGNOFF.md`,
-  `PHASE_7_FINAL_VERIFICATION.md`,
-  `CRAM_MASTER_ENGINEERING_HANDOFF.md` §13)
+[Completion report](docs/V4_COMPLETION_REPORT.md)

@@ -1,0 +1,12 @@
+{
+  "trained_models": [
+    "telecommunications_iranian_churn",
+    "banking_term_deposit_adoption",
+    "retail_repeat_purchase_90d",
+    "retail_revenue_forecast_90d"
+  ],
+  "not_trained": {
+    "legacy_telecom_champion": "Historical source lineage and reuse rights remain unverified. Excluded from the product.",
+    "credit_card_attrition": "The original source rights remain unverified. Excluded from the product."
+  }
+}

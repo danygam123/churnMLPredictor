@@ -31,6 +31,7 @@ from api.recommend import recommend_rows
 from api.score import model_identity, score_customer, score_profiles
 from api.simulate import simulate as simulate_payload
 from ml.preprocessing import INPUT_FEATURES
+from ml.industry_intelligence import handle_intelligence
 
 MAX_REQUEST_BYTES = 4_500_000
 MAX_BATCH_PROFILES = 1_000
@@ -295,11 +296,12 @@ def _payload(model: BaseModel) -> Dict[str, Any]:
 def health() -> Dict[str, Any]:
     if _auth_required() and not os.environ.get("CRAM_API_TOKEN"):
         raise HTTPException(status_code=503, detail={"error": "The analysis service is not configured."})
+    from ml.industry_intelligence import _load_model_bundle
     try:
-        predictor = get_predictor()
-    except EngineError as error:
-        raise HTTPException(status_code=503, detail={"error": error.message}) from error
-    return {"status": "ready", "model_loaded": True, "model": predictor.metadata.get("champion_model_name")}
+        _load_model_bundle("telecommunications_iranian_churn")
+    except (RuntimeError, OSError) as error:
+        raise HTTPException(status_code=503, detail={"error": "The research model is unavailable."}) from error
+    return {"status": "ready", "model_loaded": True, "model": "telecommunications_iranian_churn"}
 
 
 @app.post("/predict", tags=["prediction"])
@@ -426,6 +428,21 @@ def api_analyst_status() -> Dict[str, Any]:
 @app.post("/api/analyst", tags=["analyst"])
 def api_analyst(body: Dict[str, Any]) -> Dict[str, Any]:
     return answer_analyst(body)
+
+
+@app.get("/api/intelligence", tags=["V4 multi-industry intelligence"])
+def api_intelligence_registry() -> Dict[str, Any]:
+    return handle_intelligence({"action": "registry"})
+
+
+@app.post("/api/intelligence", tags=["V4 multi-industry intelligence"])
+def api_intelligence(body: Dict[str, Any]) -> Dict[str, Any]:
+    try:
+        return handle_intelligence(body)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail={"error": str(error)[:400]}) from error
+    except RuntimeError as error:
+        raise HTTPException(status_code=503, detail={"error": "The registered analysis model is unavailable."}) from error
 
 
 @app.get("/api/predict", tags=["legacy model comparison"])

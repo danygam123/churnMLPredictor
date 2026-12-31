@@ -6,7 +6,8 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler
 
-from _engine import EngineError, get_predictor, json_safe
+from _engine import EngineError, json_safe
+from ml.industry_intelligence import _load_model_bundle
 from _fastapi_proxy import proxy_if_configured
 
 
@@ -17,14 +18,16 @@ class handler(BaseHTTPRequestHandler):
         try:
             if os.environ.get("CRAM_REQUIRE_AUTH", "false").strip().lower() in {"1", "true", "yes"} and not os.environ.get("CRAM_API_TOKEN"):
                 raise EngineError("The analysis service is not configured.")
-            predictor = get_predictor()
+            _, metadata = _load_model_bundle("telecommunications_iranian_churn")
             status, payload = 200, {
                 "status": "ready",
                 "model_loaded": True,
-                "model": predictor.metadata.get("champion_model_name"),
+                "model": metadata.get("model_id"),
             }
         except EngineError as error:
             status, payload = 503, {"status": "unavailable", "model_loaded": False, "error": error.message}
+        except (RuntimeError, OSError):
+            status, payload = 503, {"status": "unavailable", "model_loaded": False, "error": "The research model is unavailable."}
         body = json.dumps(json_safe(payload), allow_nan=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")

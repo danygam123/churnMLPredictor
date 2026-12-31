@@ -1,0 +1,150 @@
+{
+  "artifact_file": "retail_revenue_forecast_90d.joblib",
+  "artifact_sha256": "a0e6d3280b22bf52e3598e7792818649785274b71bbb95e159da3883876cdb46",
+  "candidate_validation_mae": {
+    "hist_gradient_boosting_absolute_error": 945.7455818203858,
+    "random_forest_absolute_error": 942.7930566009555
+  },
+  "dataset": {
+    "access_date_utc": "2026-12-31",
+    "attribution": "Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5BW33. CC BY 4.0.",
+    "derived_cohort": {
+      "eligible_customers": 2787,
+      "lookback_days": 180,
+      "outcome_days": 90,
+      "snapshot_date": "2011-09-10"
+    },
+    "dimensions": {
+      "columns": 8,
+      "rows": 541909
+    },
+    "distinct_nonmissing_customer_ids": 4372,
+    "doi": "10.24432/C5BW33",
+    "file_sha256": "43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d",
+    "license": "CC BY 4.0",
+    "missingness": {
+      "CustomerID": 135080,
+      "Description": 1454
+    },
+    "name": "Online Retail",
+    "original_publisher": "Daqing Chen; UCI Machine Learning Repository",
+    "preprocessing": "Excel dates normalized to timestamps. Cancelled invoices and nonpositive purchase lines excluded from completed purchases; cancellation lines counted as a behavioral feature. One aggregate row per eligible customer; identifiers discarded after cohort construction.",
+    "privacy_review": "CustomerID is a pseudonymous key and 135,080 source rows have no CustomerID. IDs, invoice numbers, product codes, descriptions, and country are excluded from model inputs and are not retained in the model artifact. Raw source remains local and ignored by Git.",
+    "revenue_target_summary_gbp": {
+      "max": 123737.11,
+      "mean": 921.1368356655903,
+      "median": 254.48,
+      "p90": 1704.2740000000001
+    },
+    "source_date_range": {
+      "end": "2011-12-09T12:50:00",
+      "start": "2010-12-01T08:26:00"
+    },
+    "source_url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+    "split_method": "Stratified by future zero-versus-positive revenue, then random customer-level 60/20/20 train/validation/test split with fixed seed. Customer IDs are excluded; each customer appears in one split only. Candidate selection is by validation MAE; test set evaluated once.",
+    "target_counts": {
+      "positive_revenue_customers": 1721,
+      "zero_revenue_customers": 1066
+    },
+    "target_definition": "For each eligible customer, sum of gross completed purchase-line value in GBP from 2011-09-10 through 2011-12-09. This is a 90-day revenue outcome, not profit, discounted value, or lifetime value.",
+    "usable_rows_after_required_field_filter": 406829,
+    "version": "UCI dataset id 352; Online Retail.xlsx; content hash pinned below"
+  },
+  "explainability_method": "Held-out test permutation importance for global importance; one-at-a-time reference sensitivity for an individual profile. Neither is causal.",
+  "feature_definitions": [
+    "recency_days",
+    "orders_180d",
+    "spend_180d",
+    "units_180d",
+    "avg_order_value_180d",
+    "distinct_products_180d",
+    "returns_180d",
+    "tenure_days"
+  ],
+  "industry": "retail",
+  "model_id": "retail_revenue_forecast_90d",
+  "numeric_features": [
+    "recency_days",
+    "orders_180d",
+    "spend_180d",
+    "units_180d",
+    "avg_order_value_180d",
+    "distinct_products_180d",
+    "returns_180d",
+    "tenure_days"
+  ],
+  "output_kind": "regression",
+  "permutation_importance_on_test": [
+    {
+      "feature": "spend_180d",
+      "mean_mae_increase": 382.41905687723994,
+      "standard_deviation": 18.430283495388565
+    },
+    {
+      "feature": "units_180d",
+      "mean_mae_increase": 59.81654126344076,
+      "standard_deviation": 5.599046752992214
+    },
+    {
+      "feature": "distinct_products_180d",
+      "mean_mae_increase": 18.770849514635437,
+      "standard_deviation": 3.090830060566824
+    },
+    {
+      "feature": "orders_180d",
+      "mean_mae_increase": 7.53024236857816,
+      "standard_deviation": 3.5909457623436
+    },
+    {
+      "feature": "avg_order_value_180d",
+      "mean_mae_increase": 6.196481578554176,
+      "standard_deviation": 0.9271330178589189
+    },
+    {
+      "feature": "recency_days",
+      "mean_mae_increase": 5.18658169802859,
+      "standard_deviation": 2.24515635111459
+    },
+    {
+      "feature": "returns_180d",
+      "mean_mae_increase": 2.3510351329150128,
+      "standard_deviation": 2.305862449951989
+    },
+    {
+      "feature": "tenure_days",
+      "mean_mae_increase": 1.6012285244921032,
+      "standard_deviation": 0.8486002038130489
+    }
+  ],
+  "prediction_semantics": "Gross completed-purchase revenue prediction over the next 90 days in GBP; not profit or lifetime value.",
+  "preprocessing": "Train-only median imputation inside the model pipeline; candidate selected on validation MAE; final fit uses train plus validation.",
+  "random_seed": 20261230,
+  "reference_profile": {
+    "avg_order_value_180d": 293.69,
+    "distinct_products_180d": 27.0,
+    "orders_180d": 2.0,
+    "recency_days": 53.0,
+    "returns_180d": 0.0,
+    "spend_180d": 505.06,
+    "tenure_days": 127.0,
+    "units_180d": 296.0
+  },
+  "selected_candidate": "random_forest_absolute_error",
+  "task": "revenue_forecast_90d",
+  "test_metrics": {
+    "mae": 779.4373185483872,
+    "median_baseline_mae": 1061.4356433691755,
+    "median_baseline_rmse": 6522.480632423138,
+    "r2": 0.39708841269724904,
+    "rmse": 5022.623016040164,
+    "rows": 558,
+    "target_mean": 1093.4922419354841,
+    "target_median": 247.3
+  },
+  "test_rows": 558,
+  "training_date_utc": "2026-12-31T17:45:09.138252+00:00",
+  "training_rows": 2229,
+  "validation_median_baseline_mae": 1183.9470071684589,
+  "validation_rows": 558,
+  "version": "1.0.0"
+}

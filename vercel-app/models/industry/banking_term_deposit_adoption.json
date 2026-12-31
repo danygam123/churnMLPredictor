@@ -1,0 +1,247 @@
+{
+  "artifact_file": "banking_term_deposit_adoption.joblib",
+  "artifact_sha256": "8ce615e789a4dd959c4d81b1267376655b43084a21da3e2e3a6988744a685667",
+  "candidate_validation_pr_auc": {
+    "logistic_regression_c_0.25": 0.3716608279816205,
+    "logistic_regression_c_1": 0.37170623279052445
+  },
+  "dataset": {
+    "access_date_utc": "2026-12-30",
+    "attribution": "Moro, S., Rita, P., & Cortez, P. (2014). Bank Marketing [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5K306. CC BY 4.0.",
+    "dimensions": {
+      "columns": 17,
+      "rows": 45211
+    },
+    "doi": "10.24432/C5K306",
+    "file_sha256": "d1513ec63b385506f7cfce9f2c5caa9fe99e7ba4e8c3fa264b3aaf0f849ed32d",
+    "license": "CC BY 4.0",
+    "missingness": {},
+    "name": "Bank Marketing",
+    "original_publisher": "S. Moro, P. Rita, and P. Cortez; UCI Machine Learning Repository",
+    "preprocessing": "Semicolon-delimited source parsed as categorical and numeric fields. Only campaign, prior-contact, contact-channel, and calendar context features are used. No records are copied into the repository.",
+    "privacy_review": "Age, job, marital status, education, account balance, default, housing loan, and personal-loan fields are excluded. Customer names and identifiers are absent from the source schema. Campaign duration is excluded because it is only known after the campaign contact and can leak the outcome.",
+    "source_url": "https://archive.ics.uci.edu/dataset/222/bank+marketing",
+    "split_method": "Stratified random 60/20/20 train/validation/test split; fixed seed; model chosen by validation PR-AUC; test set evaluated once.",
+    "target_counts": {
+      "no": 39922,
+      "yes": 5289
+    },
+    "target_definition": "y=yes means the client subscribed to a term deposit after a direct-marketing campaign. This is product adoption, not customer attrition.",
+    "version": "UCI dataset id 222; bank-full.csv; content hash pinned below"
+  },
+  "feature_definitions": [
+    "contact",
+    "month",
+    "day",
+    "campaign",
+    "pdays",
+    "previous",
+    "poutcome"
+  ],
+  "industry": "banking",
+  "majority_prior_baseline_test_metrics": {
+    "accuracy": 0.8830034280659074,
+    "balanced_accuracy": 0.5,
+    "brier_score": 0.10330837430613314,
+    "calibration_deciles": [
+      {
+        "mean_predicted_probability": 0.11698186241981867,
+        "observed_positive_rate": 0.13259668508287292,
+        "rows": 905
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981867,
+        "observed_positive_rate": 0.1005524861878453,
+        "rows": 905
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981867,
+        "observed_positive_rate": 0.1138121546961326,
+        "rows": 905
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981866,
+        "observed_positive_rate": 0.09734513274336283,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981866,
+        "observed_positive_rate": 0.11283185840707964,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981866,
+        "observed_positive_rate": 0.12942477876106195,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981866,
+        "observed_positive_rate": 0.1261061946902655,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981866,
+        "observed_positive_rate": 0.12942477876106195,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981866,
+        "observed_positive_rate": 0.10508849557522124,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.11698186241981866,
+        "observed_positive_rate": 0.12278761061946902,
+        "rows": 904
+      }
+    ],
+    "confusion_matrix": {
+      "fn": 1058,
+      "fp": 0,
+      "tn": 7985,
+      "tp": 0
+    },
+    "f1": 0.0,
+    "positive_rate": 0.11699657193409267,
+    "pr_auc": 0.11699657193409267,
+    "precision": 0.0,
+    "recall": 0.0,
+    "roc_auc": 0.5,
+    "rows": 9043,
+    "threshold": 0.5
+  },
+  "model_id": "banking_term_deposit_adoption",
+  "numeric_features": [
+    "day",
+    "campaign",
+    "pdays",
+    "previous"
+  ],
+  "permutation_importance_on_test": [
+    {
+      "feature": "poutcome",
+      "mean_pr_auc_drop": 0.1440032149276286,
+      "standard_deviation": 0.003924055379072614
+    },
+    {
+      "feature": "month",
+      "mean_pr_auc_drop": 0.0932374081134288,
+      "standard_deviation": 0.0015086728646434668
+    },
+    {
+      "feature": "contact",
+      "mean_pr_auc_drop": 0.07618392261742905,
+      "standard_deviation": 0.004014444886497931
+    },
+    {
+      "feature": "campaign",
+      "mean_pr_auc_drop": 0.013053170404801672,
+      "standard_deviation": 0.001606414869016323
+    },
+    {
+      "feature": "day",
+      "mean_pr_auc_drop": 0.002688139033234782,
+      "standard_deviation": 0.0008899299074198901
+    },
+    {
+      "feature": "pdays",
+      "mean_pr_auc_drop": 0.001100077009104339,
+      "standard_deviation": 0.0006985593603289901
+    },
+    {
+      "feature": "previous",
+      "mean_pr_auc_drop": 0.0003162147621006861,
+      "standard_deviation": 0.00030898409118107397
+    }
+  ],
+  "preprocessing": "Train-only imputation and transformation fitted inside a scikit-learn Pipeline; final fit uses train plus validation after model selection.",
+  "probability_semantics": "Probability of the explicitly defined positive outcome in this source dataset; it is not customer confidence and is not a causal estimate.",
+  "random_seed": 20261230,
+  "reference_profile": {
+    "campaign": 2.0,
+    "contact": "cellular",
+    "day": 16.0,
+    "month": "may",
+    "pdays": -1.0,
+    "poutcome": "unknown",
+    "previous": 0.0
+  },
+  "selected_candidate": "logistic_regression_c_1",
+  "task": "term_deposit_adoption",
+  "test_metrics": {
+    "accuracy": 0.8905230565077961,
+    "balanced_accuracy": 0.5829726815283383,
+    "brier_score": 0.08809635402803231,
+    "calibration_deciles": [
+      {
+        "mean_predicted_probability": 0.023548270747388952,
+        "observed_positive_rate": 0.022099447513812154,
+        "rows": 905
+      },
+      {
+        "mean_predicted_probability": 0.030281997184270458,
+        "observed_positive_rate": 0.04088397790055249,
+        "rows": 905
+      },
+      {
+        "mean_predicted_probability": 0.06112904271183138,
+        "observed_positive_rate": 0.05856353591160221,
+        "rows": 905
+      },
+      {
+        "mean_predicted_probability": 0.0774041691206339,
+        "observed_positive_rate": 0.049778761061946904,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.08784902376734048,
+        "observed_positive_rate": 0.08628318584070796,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.09673531032595109,
+        "observed_positive_rate": 0.09292035398230089,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.10548407837564394,
+        "observed_positive_rate": 0.0752212389380531,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.11590571427433921,
+        "observed_positive_rate": 0.11283185840707964,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.15514019931393797,
+        "observed_positive_rate": 0.17146017699115043,
+        "rows": 904
+      },
+      {
+        "mean_predicted_probability": 0.4415796182851527,
+        "observed_positive_rate": 0.46017699115044247,
+        "rows": 904
+      }
+    ],
+    "confusion_matrix": {
+      "fn": 866,
+      "fp": 124,
+      "tn": 7861,
+      "tp": 192
+    },
+    "f1": 0.2794759825327511,
+    "positive_rate": 0.11699657193409267,
+    "pr_auc": 0.3798578139314673,
+    "precision": 0.6075949367088608,
+    "recall": 0.18147448015122875,
+    "roc_auc": 0.757724786432027,
+    "rows": 9043,
+    "threshold": 0.5
+  },
+  "test_rows": 9043,
+  "training_date_utc": "2026-12-30T19:43:20.025088+00:00",
+  "training_rows": 36168,
+  "validation_rows": 9042,
+  "version": "1.0.0"
+}

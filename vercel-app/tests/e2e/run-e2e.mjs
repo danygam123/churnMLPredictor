@@ -88,13 +88,14 @@ try {
   await waitUntilReady(fastapi, "http://127.0.0.1:8000/health", 60_000);
 
   const pythonServer = launch("Vercel handler proxy", python, [path.join("tests", "e2e", "pyserver.py")], fastapiEnv);
-  await waitUntilReady(pythonServer, "http://127.0.0.1:8600/api/score", 60_000);
+  await waitUntilReady(pythonServer, "http://127.0.0.1:8609/api/intelligence", 60_000);
+  await waitUntilReady(pythonServer, "http://127.0.0.1:8609/api/intelligence", 10_000);
 
   const nextServer = launch("Next.js", process.execPath, [path.join("tests", "e2e", "next-server.mjs")]);
   await waitUntilReady(nextServer, "http://127.0.0.1:3000/", 240_000);
 
   const proxy = launch("browser proxy", process.execPath, [path.join("tests", "e2e", "proxy.mjs")]);
-  await waitUntilReady(proxy, "http://127.0.0.1:3100/api/score", 30_000);
+  await waitUntilReady(proxy, "http://127.0.0.1:3100/api/intelligence", 30_000);
 
   const playwright = launch("Playwright", process.execPath, [
     path.resolve(appDir, "node_modules", "playwright", "cli.js"),

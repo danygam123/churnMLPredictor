@@ -1,0 +1,267 @@
+{
+  "artifact_file": "telecommunications_iranian_churn.joblib",
+  "artifact_sha256": "93e8b63d406182d56b97f55bf14398d90c9dbd91a9143e3d5e6c76d1a823bbcf",
+  "candidate_validation_pr_auc": {
+    "logistic_regression_c_0.25": 0.7346858256132862,
+    "logistic_regression_c_1": 0.7390929585136112,
+    "random_forest_balanced": 0.7634208837464381
+  },
+  "dataset": {
+    "access_date_utc": "2026-12-31",
+    "attribution": "Iranian Churn [Dataset]. (2020). UCI Machine Learning Repository. https://doi.org/10.24432/C5JW3Z. CC BY 4.0.",
+    "dimensions": {
+      "columns": 14,
+      "rows": 3150
+    },
+    "doi": "10.24432/C5JW3Z",
+    "file_sha256": "90d5fb6bd1630cd4de4b4d28fcf8b4cb92a8f6ab7484605b0799d47386f7dbe1",
+    "license": "CC BY 4.0",
+    "missingness": {},
+    "name": "Iranian Churn",
+    "original_publisher": "UCI Machine Learning Repository",
+    "preprocessing": "Column whitespace normalized; tariff codes mapped to pay_as_you_go or contract. Only first-nine-month usage, complaint, tenure, tariff, and charge-band features are used. No raw rows are committed.",
+    "privacy_review": "Customer identifiers are excluded. Age, age group, post-period Status, and undocumented Customer Value are excluded from model features. The data is a historical single-provider benchmark; it is not representative evidence for every telecom customer population.",
+    "source_url": "https://archive.ics.uci.edu/dataset/563/iranian+churn+dataset",
+    "split_method": "Stratified random customer-level 60/20/20 train/validation/test split with fixed seed. Model is selected on validation PR-AUC; test set evaluated once.",
+    "target_counts": {
+      "0": 2655,
+      "1": 495
+    },
+    "target_definition": "Churn status at the end of month 12. UCI says the other attributes are aggregated from months 1\u20139, leaving a three-month planning gap.",
+    "version": "UCI dataset id 563; Customer Churn.csv; source file SHA-256 pinned below"
+  },
+  "explainability_method": "Permutation importance on held-out test data for global importance; one-at-a-time reference sensitivity for individual profiles. Neither is a causal estimate.",
+  "feature_definitions": [
+    "call_failures",
+    "complains",
+    "subscription_length_months",
+    "charge_amount_band",
+    "seconds_of_use",
+    "call_frequency",
+    "sms_frequency",
+    "distinct_called_numbers",
+    "tariff_plan"
+  ],
+  "industry": "telecommunications",
+  "majority_prior_baseline_test_metrics": {
+    "accuracy": 0.8428571428571429,
+    "balanced_accuracy": 0.5,
+    "brier_score": 0.1324489795918367,
+    "calibration_deciles": [
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.14285714285714285,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.2222222222222222,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.1111111111111111,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.12698412698412698,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.047619047619047616,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.19047619047619047,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.2222222222222222,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.1746031746031746,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.12698412698412698,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.15714285714285708,
+        "observed_positive_rate": 0.20634920634920634,
+        "rows": 63
+      }
+    ],
+    "confusion_matrix": {
+      "fn": 99,
+      "fp": 0,
+      "tn": 531,
+      "tp": 0
+    },
+    "f1": 0.0,
+    "positive_rate": 0.15714285714285714,
+    "pr_auc": 0.15714285714285714,
+    "precision": 0.0,
+    "recall": 0.0,
+    "roc_auc": 0.5,
+    "rows": 630,
+    "threshold": 0.5
+  },
+  "model_id": "telecommunications_iranian_churn",
+  "numeric_features": [
+    "call_failures",
+    "complains",
+    "subscription_length_months",
+    "charge_amount_band",
+    "seconds_of_use",
+    "call_frequency",
+    "sms_frequency",
+    "distinct_called_numbers"
+  ],
+  "permutation_importance_on_test": [
+    {
+      "feature": "complains",
+      "mean_pr_auc_drop": 0.3033017131048988,
+      "standard_deviation": 0.02294142828307096
+    },
+    {
+      "feature": "call_frequency",
+      "mean_pr_auc_drop": 0.10184518064978973,
+      "standard_deviation": 0.012000001794610103
+    },
+    {
+      "feature": "seconds_of_use",
+      "mean_pr_auc_drop": 0.09515718007195748,
+      "standard_deviation": 0.0036397098096747358
+    },
+    {
+      "feature": "subscription_length_months",
+      "mean_pr_auc_drop": 0.07806875490369056,
+      "standard_deviation": 0.019813314772345814
+    },
+    {
+      "feature": "sms_frequency",
+      "mean_pr_auc_drop": 0.06562993863938198,
+      "standard_deviation": 0.02205718738882927
+    },
+    {
+      "feature": "call_failures",
+      "mean_pr_auc_drop": 0.06189468447102466,
+      "standard_deviation": 0.004385314895030374
+    },
+    {
+      "feature": "charge_amount_band",
+      "mean_pr_auc_drop": 0.04874227008319654,
+      "standard_deviation": 0.00781759717194668
+    },
+    {
+      "feature": "distinct_called_numbers",
+      "mean_pr_auc_drop": 0.011284107987410419,
+      "standard_deviation": 0.006102436275126283
+    },
+    {
+      "feature": "tariff_plan",
+      "mean_pr_auc_drop": -1.4801590317881086e-05,
+      "standard_deviation": 7.212405337198024e-06
+    }
+  ],
+  "preprocessing": "Train-only imputation and transformation fitted inside a scikit-learn Pipeline; final fit uses train plus validation after model selection.",
+  "probability_semantics": "Probability of the explicitly defined positive outcome in this source dataset; it is not customer confidence and is not a causal estimate.",
+  "random_seed": 20261230,
+  "reference_profile": {
+    "call_failures": 6.0,
+    "call_frequency": 54.0,
+    "charge_amount_band": 0.0,
+    "complains": 0.0,
+    "distinct_called_numbers": 21.0,
+    "seconds_of_use": 3002.5,
+    "sms_frequency": 21.0,
+    "subscription_length_months": 35.0,
+    "tariff_plan": "pay_as_you_go"
+  },
+  "selected_candidate": "random_forest_balanced",
+  "task": "iranian_churn",
+  "test_metrics": {
+    "accuracy": 0.9428571428571428,
+    "balanced_accuracy": 0.9291217257318952,
+    "brier_score": 0.04636444975906593,
+    "calibration_deciles": [
+      {
+        "mean_predicted_probability": 0.0,
+        "observed_positive_rate": 0.0,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.0,
+        "observed_positive_rate": 0.0,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 8.430833189138777e-05,
+        "observed_positive_rate": 0.0,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.003684332061337501,
+        "observed_positive_rate": 0.0,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.014479571980755175,
+        "observed_positive_rate": 0.0,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.041846336835447875,
+        "observed_positive_rate": 0.0,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.10646098960279501,
+        "observed_positive_rate": 0.031746031746031744,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.2662478380069004,
+        "observed_positive_rate": 0.047619047619047616,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.6700114652837775,
+        "observed_positive_rate": 0.6031746031746031,
+        "rows": 63
+      },
+      {
+        "mean_predicted_probability": 0.9445369022537344,
+        "observed_positive_rate": 0.8888888888888888,
+        "rows": 63
+      }
+    ],
+    "confusion_matrix": {
+      "fn": 9,
+      "fp": 27,
+      "tn": 504,
+      "tp": 90
+    },
+    "f1": 0.8333333333333334,
+    "positive_rate": 0.15714285714285714,
+    "pr_auc": 0.8948453913301624,
+    "precision": 0.7692307692307693,
+    "recall": 0.9090909090909091,
+    "roc_auc": 0.9784568852365463,
+    "rows": 630,
+    "threshold": 0.5
+  },
+  "test_rows": 630,
+  "training_date_utc": "2026-12-31T17:43:39.255253+00:00",
+  "training_rows": 2520,
+  "validation_rows": 630,
+  "version": "1.0.0"
+}
