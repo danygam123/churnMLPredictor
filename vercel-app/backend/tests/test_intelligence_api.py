@@ -19,6 +19,7 @@ from ml.industry_intelligence import (
     dataset_followup,
     parse_customer_description,
     profile_dataset,
+    predict_dataset,
     route_analysis_request,
     validate_profile,
 )
@@ -73,13 +74,13 @@ BANK_ATTRITION_PROFILE = {
 }
 
 
-def test_registry_lists_all_four_industries_with_truthful_model_status():
+def test_registry_lists_three_industries_with_truthful_model_status():
     response = client.get("/api/intelligence")
     assert response.status_code == 200
     industries = {item["id"]: item for item in response.json()["industries"]}
-    assert set(industries) == {"telecommunications", "banking", "retail", "saas"}
+    assert set(industries) == {"telecommunications", "banking", "retail"}
     assert industries["banking"]["model_status"] == "validated_research_model"
-    assert industries["saas"]["model_id"] is None
+    assert next(t for t in industries["banking"]["analysis_tasks"] if t["id"] == "credit_card_attrition")["model_id"] is None
     assert "rights remain unresolved" in industries["telecommunications"]["warnings"][0]
     tasks = {item["id"] for item in industries["banking"]["analysis_tasks"]}
     assert {"term_deposit_adoption", "credit_card_attrition"} <= tasks
@@ -108,24 +109,18 @@ def test_retail_model_has_repeat_purchase_target_and_no_clv_claim():
     assert result["recommendations"][0]["basis"]
 
 
-def test_telecom_uses_preserved_champion_without_retraining():
+def test_historical_telecom_champion_is_unavailable():
     result = analyze_customer("telecommunications", TELECOM_PROFILE)
-    assert result["status"] == "scored"
+    assert result["status"] == "unavailable"
     assert result["task"] == "customer_churn"
-    assert 0 <= result["probability"] <= 1
+    assert result["probability"] is None
     assert any("rights remain unresolved" in warning for warning in result["warnings"])
 
 
-def test_saas_profile_is_supported_but_scoring_is_explicitly_unavailable():
-    result = analyze_customer("saas", {
-        "subscription_tenure_months": 12,
-        "plan": "growth",
-        "monthly_recurring_revenue": 199,
-    })
-    assert result["status"] == "unavailable"
-    assert result["probability"] is None
-    assert result["model_version"] is None
-    assert "real-world, rights-cleared customer-outcome dataset" in result["explanation"]
+def test_out_of_scope_industry_is_not_registered():
+    import pytest
+    with pytest.raises(ValueError, match="supported industries"):
+        analyze_customer("saas", {})
 
 
 def test_task_specific_telecom_and_bank_attrition_models_are_real_and_evaluated():
@@ -135,11 +130,10 @@ def test_task_specific_telecom_and_bank_attrition_models_are_real_and_evaluated(
     assert telecom["task"] == "iranian_telecom_churn"
     assert telecom["evaluation_metadata"]["pr_auc"] > telecom["evaluation_metadata"]["positive_rate"]
     assert "dataset id 563" in telecom["dataset_version"]
-    assert bank["status"] == "scored"
+    assert bank["status"] == "unavailable"
     assert bank["task"] == "credit_card_attrition"
-    assert bank["evaluation_metadata"]["pr_auc"] > bank["evaluation_metadata"]["positive_rate"]
-    assert "historical" in bank["probability_semantics"].casefold()
-    assert any("original bank" in warning.casefold() for warning in bank["warnings"])
+    assert bank["probability"] is None
+    assert any("unverified" in warning.casefold() for warning in bank["warnings"])
 
 
 def test_retail_revenue_is_regression_not_probability_or_lifetime_value():
@@ -260,20 +254,20 @@ def test_dataset_followup_keeps_context_and_computes_the_lowest_group_from_same_
 
 
 def test_customer_followups_explain_noncausal_sensitivities_and_apply_corrections():
-    explained = customer_followup("banking", BANK_ATTRITION_PROFILE, "Why is the score different?", "credit_card_attrition")
+    explained = customer_followup("telecommunications", IRANIAN_TELECOM_PROFILE, "Why is the score different?", "iranian_telecom_churn")
     assert explained["status"] == "answered"
     assert "approximate Shapley contributions" in explained["message"]
     local = explained["result"]["local_explanation"]
     assert abs(local["base_value"] + sum(item["value"] for item in local["attributions"]) - local["output_value"]) < 1e-9
     assert abs(local["output_value"] - explained["result"]["probability"]) < 1e-9
-    noncausal = customer_followup("banking", BANK_ATTRITION_PROFILE, "Does inactivity cause attrition?", "credit_card_attrition")
+    noncausal = customer_followup("telecommunications", IRANIAN_TELECOM_PROFILE, "Does call failure cause churn?", "iranian_telecom_churn")
     assert "does not establish causes" in noncausal["message"]
-    correction = customer_followup("banking", BANK_ATTRITION_PROFILE, "Set inactive months to 4", "credit_card_attrition")
+    correction = customer_followup("telecommunications", IRANIAN_TELECOM_PROFILE, "Set call failures to 4", "iranian_telecom_churn")
     assert correction["status"] == "scenario_updated"
-    assert correction["changes"] == [{"key": "inactive_months_12m", "label": "Inactive months in prior 12 months", "previous": 2, "value": 4, "status": "explicit"}]
+    assert correction["changes"] == [{"key": "call_failures", "label": "Call failures", "previous": 2, "value": 4, "status": "explicit"}]
     assert correction["result"]["status"] == "scored"
     assert "not a causal estimate" in correction["result"]["explanation"]
-    missing = customer_followup("banking", {"card_category": "Blue"}, "What information is missing?", "credit_card_attrition")
+    missing = customer_followup("telecommunications", {"call_failures": 2}, "What information is missing?", "iranian_telecom_churn")
     assert "Still missing" in missing["message"]
 
 
@@ -283,11 +277,11 @@ def test_request_routing_preserves_distinct_outcomes_and_asks_when_ambiguous():
     ]
     assert route_analysis_request("Retail lifetime value")["message"].endswith("Lifetime value is unavailable.")
     assert route_analysis_request("Bank analysis")["status"] == "clarify"
-    assert route_analysis_request("SaaS subscription churn")["candidates"][0]["task_id"] == "subscription_churn"
+    assert route_analysis_request("unrecognized industry")["candidates"] == []
 
 
 def test_partial_registered_profile_uses_documented_imputation_for_explanations():
-    result = analyze_customer("banking", {"months_on_book": 24, "inactive_months_12m": 2, "contacts_count_12m": 3}, "credit_card_attrition")
+    result = analyze_customer("telecommunications", {"call_failures": 2, "subscription_length_months": 24, "call_frequency": 70}, "iranian_telecom_churn")
     assert result["status"] == "scored"
     assert result["missing_data"]["observed"] == 3
     assert result["local_explanation"]["attributions"]
@@ -331,7 +325,7 @@ def test_dataset_target_leakage_is_reported():
 def test_model_artifact_hashes_and_evaluation_versions_are_recorded():
     model_dir = APP_DIR / "models" / "industry"
     for model_id in (
-        "banking_term_deposit_adoption", "banking_credit_card_attrition",
+        "banking_term_deposit_adoption",
         "retail_repeat_purchase_90d", "telecommunications_iranian_churn",
     ):
         metadata = json.loads((model_dir / f"{model_id}.json").read_text(encoding="utf-8"))

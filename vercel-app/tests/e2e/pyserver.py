@@ -11,17 +11,9 @@ from http.server import ThreadingHTTPServer
 
 sys.path.insert(0, "api")
 sys.path.insert(0, ".")
-import score, explain, analyze, recommend, simulate, analyst, predict, monitor, health, intelligence  # noqa: E402
+import health, intelligence  # noqa: E402
 
 ENDPOINTS = {
-    "/api/score": (8600, score.handler),
-    "/api/explain": (8601, explain.handler),
-    "/api/analyze": (8602, analyze.handler),
-    "/api/recommend": (8603, recommend.handler),
-    "/api/simulate": (8604, simulate.handler),
-    "/api/analyst": (8605, analyst.handler),
-    "/api/predict": (8606, predict.handler),
-    "/api/monitor": (8607, monitor.handler),
     "/api/health": (8608, health.handler),
     "/api/intelligence": (8609, intelligence.handler),
 }

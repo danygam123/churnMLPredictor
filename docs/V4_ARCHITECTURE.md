@@ -1,11 +1,21 @@
-# C.R.A.M. V4 architecture
+# V4 architecture
 
-Industry Studio extends the existing Next.js application and Python handlers. The registry in `vercel-app/ml/industry_registry.py` defines each task, its fields, outcome, model card and limits. The same task identifier travels through extraction, validation, prediction and CSV analysis. The existing telecom champion remains available as a separate task.
+## Workspace
 
-`vercel-app/ml/industry_intelligence.py` implements deterministic field extraction, validation, scoring and bounded analysis. A task finder suggests matching tasks and asks the user to choose when a description is ambiguous. The user can edit any extracted field. Missing values remain marked, and invalid or contradictory values prevent scoring. Approximate values retain their status.
+The landing page opens the analyst composer. The user can start a conversation, select a documented sample, or import a CSV. The in-page session list retains conversation state while the page is open. Loading a dataset starts a separate conversation when the current one already contains messages.
 
-Registered models return either a class probability or a 90-day revenue estimate. Individual explanations use 16 paired feature orders against a fixed reference to approximate interventional Shapley contributions. Contributions sum to the difference between reference and output. The studio also displays one-at-a-time sensitivities separately. Global permutation importance describes changes in held-out performance. All three depend on the model and data and cannot establish causation.
+The contextual dataset panel contains overview and quality information, column mapping, exploration tools, compatible customer predictions, and model information. Selecting a scored row opens its individual prediction and explanation in chat. The panel remains accessible from the workspace header on desktop and mobile.
 
-Customer follow-ups can explain the output, list missing details, or apply a stated correction and rescore. Dataset follow-ups retain the current mapping and recent turns in browser memory. The router supports summaries, distributions, group rates and target associations. Unsupported questions return a clear status. It uses no language-model service.
+## Analytical operations
 
-The application accepts CSV text up to 3.8 MB, 10,000 rows and 100 columns. The studio flags possible identifiers and target leakage. Group rates omit groups with fewer than three known outcomes. Dataset analysis returns aggregate results. Model cards link to the source records and show held-out evaluation.
+The Next.js client sends explicit actions to `/api/intelligence`. The Python registry binds each task to its own industry, feature schema, outcome definition, and model metadata. The deterministic extractor marks missing, approximate, invalid, and contradictory values. Users can correct the profile before scoring.
+
+Dataset queries perform bounded calculations over the selected CSV and mapping. The available operations cover summaries, missingness, distributions, group outcomes, and associations. Customer batch predictions require a compatible registered task and distinct mapped input columns. Rows with invalid or insufficient inputs are skipped and counted. The batch limit is 1,000 rows.
+
+## Explanations
+
+Individual explanations use 16 paired feature orders and one fixed reference profile. The approximate Shapley contributions add to the difference between the reference and model output. Separate one-at-a-time sensitivities compare one feature against the reference. Held-out permutation importance summarizes global model behavior. All three methods depend on the model and reference data and do not establish causation.
+
+## Model boundaries
+
+The four served tasks use documented UCI sources. The historical telecom champion and credit-card attrition model are excluded from serving and training because their underlying source rights remain unresolved. Their historical evaluation records are described in the provenance report. No cross-task score comparison is implied.

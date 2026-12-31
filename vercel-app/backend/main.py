@@ -296,11 +296,12 @@ def _payload(model: BaseModel) -> Dict[str, Any]:
 def health() -> Dict[str, Any]:
     if _auth_required() and not os.environ.get("CRAM_API_TOKEN"):
         raise HTTPException(status_code=503, detail={"error": "The analysis service is not configured."})
+    from ml.industry_intelligence import _load_model_bundle
     try:
-        predictor = get_predictor()
-    except EngineError as error:
-        raise HTTPException(status_code=503, detail={"error": error.message}) from error
-    return {"status": "ready", "model_loaded": True, "model": predictor.metadata.get("champion_model_name")}
+        _load_model_bundle("telecommunications_iranian_churn")
+    except (RuntimeError, OSError) as error:
+        raise HTTPException(status_code=503, detail={"error": "The research model is unavailable."}) from error
+    return {"status": "ready", "model_loaded": True, "model": "telecommunications_iranian_churn"}
 
 
 @app.post("/predict", tags=["prediction"])

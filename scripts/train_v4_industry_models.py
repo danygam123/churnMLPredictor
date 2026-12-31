@@ -1,9 +1,9 @@
 """Train V4 research models from locally stored, documented public sources.
 
-Raw data stays under ignored data/raw/. The historical telecom champion is
-preserved and never overwritten. This script trains separate UCI telecom and
-bank card-attrition tasks, retains the bank campaign and retail repeat tasks,
-and adds a distinct 90-day retail revenue forecast. No SaaS model is trained.
+Raw data stays under ignored data/raw/. The historical telecom champion and
+card-attrition artifacts are excluded because their source rights remain
+unverified. This script trains the documented UCI telecom, bank campaign,
+retail repeat-purchase, and 90-day retail revenue tasks.
 """
 
 from __future__ import annotations
@@ -54,7 +54,6 @@ MODELS = ROOT / "vercel-app" / "models" / "industry"
 SEED = 20261230
 SOURCE_HASHES = {
     "iranian-churn/unpacked/Customer Churn.csv": "90d5fb6bd1630cd4de4b4d28fcf8b4cb92a8f6ab7484605b0799d47386f7dbe1",
-    "bank-churners/unpacked/BankChurners.csv": "c91b525a2a6755a1b0b80dad1d0d008ca97ec4df34552c8f47ffa12b6184b779",
     "bank-marketing/bank-full.csv": "d1513ec63b385506f7cfce9f2c5caa9fe99e7ba4e8c3fa264b3aaf0f849ed32d",
     "online-retail/Online Retail.xlsx": "43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d",
 }
@@ -457,38 +456,7 @@ def bank_attrition_dataset_metadata(path: Path, frame: pd.DataFrame) -> dict[str
 
 
 def train_bank_attrition() -> dict[str, Any]:
-    path = RAW / "bank-churners" / "unpacked" / "BankChurners.csv"
-    if not path.is_file():
-        raise FileNotFoundError(f"Expected Kaggle Credit Card customers source at {path}")
-    raw = pd.read_csv(path, low_memory=False)
-    required = {
-        "Card_Category", "Months_on_book", "Total_Relationship_Count", "Months_Inactive_12_mon",
-        "Contacts_Count_12_mon", "Total_Trans_Amt", "Total_Trans_Ct", "Total_Amt_Chng_Q4_Q1",
-        "Total_Ct_Chng_Q4_Q1", "Avg_Utilization_Ratio", "Attrition_Flag",
-    }
-    if not required.issubset(raw.columns):
-        raise ValueError("BankChurners source schema does not match the pinned Kaggle version.")
-    frame = pd.DataFrame({
-        "card_category": raw["Card_Category"].astype("string").str.strip().str.title(),
-        "months_on_book": pd.to_numeric(raw["Months_on_book"], errors="coerce"),
-        "relationship_count": pd.to_numeric(raw["Total_Relationship_Count"], errors="coerce"),
-        "inactive_months_12m": pd.to_numeric(raw["Months_Inactive_12_mon"], errors="coerce"),
-        "contacts_count_12m": pd.to_numeric(raw["Contacts_Count_12_mon"], errors="coerce"),
-        "transaction_amount_12m": pd.to_numeric(raw["Total_Trans_Amt"], errors="coerce"),
-        "transaction_count_12m": pd.to_numeric(raw["Total_Trans_Ct"], errors="coerce"),
-        "amount_change_q4_q1": pd.to_numeric(raw["Total_Amt_Chng_Q4_Q1"], errors="coerce"),
-        "count_change_q4_q1": pd.to_numeric(raw["Total_Ct_Chng_Q4_Q1"], errors="coerce"),
-        "utilization_ratio": pd.to_numeric(raw["Avg_Utilization_Ratio"], errors="coerce"),
-    })
-    y = raw["Attrition_Flag"].astype("string").str.strip().str.casefold().eq("attrited customer").astype(int)
-    if y.nunique() != 2 or frame.shape[0] != 10127:
-        raise ValueError("BankChurners labels or expected source row count did not match the pinned dataset.")
-    return evaluate_and_save(
-        industry="banking", task="credit_card_attrition", dataset=bank_attrition_dataset_metadata(path, raw),
-        X=frame, y=y, feature_names=BANK_ATTRITION_FEATURES,
-        candidates=mixed_candidates(BANK_ATTRITION_CATEGORICAL, BANK_ATTRITION_NUMERIC, include_forest=True),
-        numeric_fields=BANK_ATTRITION_NUMERIC,
-    )
+    raise ValueError("Historical card source rights remain unverified. Training is disabled.")
 
 
 def train_banking() -> dict[str, Any]:
@@ -682,15 +650,14 @@ def main() -> int:
     MODELS.mkdir(parents=True, exist_ok=True)
     telecom = train_telecom_iranian()
     campaign = train_banking()
-    attrition = train_bank_attrition()
     retail = train_retail()
     revenue = train_retail_revenue()
     summary = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "trained_models": [telecom["model_id"], campaign["model_id"], attrition["model_id"], retail["model_id"], revenue["model_id"]],
+        "trained_models": [telecom["model_id"], campaign["model_id"], retail["model_id"], revenue["model_id"]],
         "not_trained": {
-            "legacy_telecom_champion": "Preserved unchanged; exact historical source lineage and reuse rights remain unresolved. A separate UCI Iranian Churn research model is available in the V4 industry task selector.",
-            "saas": "No suitable real-world, rights-cleared SaaS customer-level outcome dataset was verified. Synthetic practice data is not treated as real-world validation.",
+            "legacy_telecom_champion": "Exact historical source lineage and reuse rights remain unresolved. The artifact is excluded from the product.",
+            "credit_card_attrition": "The original source rights remain unverified. The artifact is excluded from the product.",
         },
     }
     (MODELS / "training_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")

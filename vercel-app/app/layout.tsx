@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "./globals.css";
+import "./workspace.css";
 
 export const metadata: Metadata = {
-  title: "C.R.A.M. | Customer Retention & Analytics Model",
-  description: "Estimate which telecom customers might leave, and what to check next.",
+  title: "C.R.A.M. | Customer Intelligence",
+  description: "Customer Retention Analysis & Modeling — a conversational research workspace.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

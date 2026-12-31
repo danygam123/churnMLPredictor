@@ -1,14 +1,12 @@
 {
-  "generated_at_utc": "2026-12-31T17:45:09.166286+00:00",
   "trained_models": [
     "telecommunications_iranian_churn",
     "banking_term_deposit_adoption",
-    "banking_credit_card_attrition",
     "retail_repeat_purchase_90d",
     "retail_revenue_forecast_90d"
   ],
   "not_trained": {
-    "legacy_telecom_champion": "Preserved unchanged; exact historical source lineage and reuse rights remain unresolved. A separate UCI Iranian Churn research model is available in the V4 industry task selector.",
-    "saas": "No suitable real-world, rights-cleared SaaS customer-level outcome dataset was verified. Synthetic practice data is not treated as real-world validation."
+    "legacy_telecom_champion": "Historical source lineage and reuse rights remain unverified. Excluded from the product.",
+    "credit_card_attrition": "The original source rights remain unverified. Excluded from the product."
   }
 }

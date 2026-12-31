@@ -92,19 +92,6 @@ RETAIL_FIELDS = (
     FieldSpec("tenure_days", "Observed customer tenure", "number", ("customer tenure", "tenure", "days as customer"), "days", 0, 10000),
 )
 
-SAAS_FIELDS = (
-    FieldSpec("subscription_tenure_months", "Subscription tenure", "number", ("subscription tenure", "time subscribed", "customer tenure"), "months", 0, 600),
-    FieldSpec("plan", "Current subscription plan", "category", ("plan type", "subscription plan", "tier")),
-    FieldSpec("monthly_recurring_revenue", "Monthly recurring revenue", "number", ("mrr", "monthly recurring revenue", "monthly subscription revenue"), "currency per month", 0, 100000000),
-    FieldSpec("active_users", "Active users", "number", ("monthly active users", "active users", "seats active"), "users", 0, 10000000),
-    FieldSpec("seats_purchased", "Purchased seats", "number", ("seats purchased", "licensed seats", "seats"), "seats", 0, 10000000),
-    FieldSpec("login_days_30d", "Login days in prior 30 days", "number", ("login days", "days logged in", "active days"), "days", 0, 30),
-    FieldSpec("feature_adoption_count", "Features adopted", "number", ("features used", "feature adoption", "features adopted"), "features", 0, 100000),
-    FieldSpec("support_tickets_30d", "Support tickets in prior 30 days", "number", ("support tickets", "tickets last month", "support requests"), "tickets", 0, 100000),
-    FieldSpec("renewal_history", "Renewal history", "category", ("renewals", "renewal history", "renewal status")),
-    FieldSpec("subscription_status", "Subscription status", "category", ("subscription status", "account status"), options=("active", "cancelled", "non-renewed", "downgraded", "expanded", "unknown")),
-)
-
 TELECOM_IRANIAN_FIELDS = (
     FieldSpec("call_failures", "Call failures", "number", ("failed calls", "call failures"), "calls in the first nine months", 0, 36),
     FieldSpec("complains", "Complaint recorded", "boolean", ("complaint", "complained", "made a complaint")),
@@ -134,16 +121,16 @@ INDUSTRIES: dict[str, IndustrySpec] = {
     "telecommunications": IndustrySpec(
         id="telecommunications",
         name="Telecommunications",
-        description="Customer churn and service-use research with the preserved C.R.A.M. telecom champion.",
+        description="Telecom churn research using the documented UCI Iranian Churn dataset.",
         supported_tasks=("customer_churn", "iranian_telecom_churn"),
         fields=TELECOM_FIELDS,
-        model_status="preserved_existing_champion_rights_unresolved",
-        model_id="telecom_v2_champion",
-        model_version="see served model metadata",
+        model_status="historical_rights_unresolved",
+        model_id=None,
+        model_version=None,
         dataset_name="existing telecom champion; historical source lineage unresolved",
         target_definition="Existing champion predicts the public telecom dataset's churn label; the current champion's exact training-file lineage and rights remain unresolved.",
         min_observed_fields=4,
-        warnings=("Preserved champion only. No V4 retraining was performed because the current champion dataset lineage and rights remain unresolved.",),
+        warnings=("Historical champion only. Source lineage and rights remain unresolved, so no prediction is served.",),
     ),
     "banking": IndustrySpec(
         id="banking",
@@ -173,20 +160,7 @@ INDUSTRIES: dict[str, IndustrySpec] = {
         min_observed_fields=3,
         warnings=("The training population is one UK retailer's historical customer cohort and is not a general retail benchmark. This score is not lifetime value or a causal estimate.",),
     ),
-    "saas": IndustrySpec(
-        id="saas",
-        name="Software as a Service",
-        description="Subscription, product-engagement, renewal, and expansion analysis.",
-        supported_tasks=("subscription_churn", "renewal_review", "product_engagement", "expansion_and_downgrade_review"),
-        fields=SAAS_FIELDS,
-        model_status="prediction_unavailable_dataset_validation_outstanding",
-        model_id=None,
-        model_version=None,
-        dataset_name=None,
-        target_definition=None,
-        min_observed_fields=3,
-        warnings=("No suitable real-world, rights-cleared SaaS customer-level outcome dataset was verified. SaaS predictions are unavailable until an independently evaluated dataset and model are approved.",),
-    ),
+
 }
 
 
@@ -194,16 +168,15 @@ def _base_task(spec: IndustrySpec) -> AnalysisTaskSpec:
     if spec.id == "telecommunications":
         return AnalysisTaskSpec(
             id=spec.supported_tasks[0], label="Existing telecom champion (lineage unresolved)", fields=spec.fields,
-            model_status=spec.model_status, model_id=None, model_version=spec.model_version,
+            model_status="historical_rights_unresolved", model_id=None, model_version=None,
             dataset_name=spec.dataset_name, target_definition=spec.target_definition,
-            min_observed_fields=spec.min_observed_fields, warnings=spec.warnings, engine="legacy_telecom",
+            min_observed_fields=spec.min_observed_fields, warnings=spec.warnings, engine="unavailable", output_kind="unavailable",
         )
     return AnalysisTaskSpec(
         id=spec.supported_tasks[0], label={
             "banking": "Term-deposit campaign adoption",
             "retail": "Repeat purchase within 90 days",
-            "saas": "Subscription churn",
-        }.get(spec.id, spec.supported_tasks[0].replace("_", " ").title()),
+            }.get(spec.id, spec.supported_tasks[0].replace("_", " ").title()),
         fields=spec.fields, model_status=spec.model_status, model_id=spec.model_id,
         model_version=spec.model_version, dataset_name=spec.dataset_name,
         target_definition=spec.target_definition, min_observed_fields=spec.min_observed_fields,
@@ -227,13 +200,14 @@ def analysis_task_options(industry_id: str) -> tuple[AnalysisTaskSpec, ...]:
         return research, primary
     if industry_id == "banking":
         attrition = AnalysisTaskSpec(
-            id="credit_card_attrition", label="Credit-card account attrition research",
-            fields=BANK_ATTRITION_FIELDS, model_status="validated_research_model",
-            model_id="banking_credit_card_attrition", model_version="1.0.0",
+            id="credit_card_attrition", label="Credit-card attrition - historical, rights unverified",
+            fields=BANK_ATTRITION_FIELDS, model_status="historical_rights_unresolved",
+            model_id=None, model_version=None,
             dataset_name="Kaggle Credit Card customers (BankChurners)",
             target_definition="Historical Attrited Customer versus Existing Customer label in a public credit-card account snapshot; the source provides no dated prospective prediction point.",
             min_observed_fields=3,
-            warnings=("This is retrospective historical attrition classification, not a verified prospective warning system, creditworthiness, eligibility, or lending model. Kaggle marks the file CC0; the uploader attributes the file to Analyttica LEAPS, while the original bank and collection details are not disclosed.",),
+            warnings=("Historical research only. The original institution, underlying reuse terms and observation dates are unverified. No model is served.",),
+            engine="unavailable", output_kind="unavailable",
         )
         return attrition, primary
     if industry_id == "retail":

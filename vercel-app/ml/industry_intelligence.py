@@ -378,8 +378,6 @@ def _recommendations(industry_id: str, task_id: str, values: dict[str, Any], sco
         calls = values.get("Customer service calls")
         if calls is not None and calls >= 4:
             return [{"title": "Review repeated support contacts", "basis": f"The profile reports {int(calls)} support contacts and the preserved champion returned a {score:.1%} churn probability.", "action": "Review whether the recorded contacts point to unresolved service questions. This is a review prompt, not evidence that an intervention will prevent churn."}]
-    if task_id == "subscription_churn":
-        return [{"title": "SaaS prediction unavailable", "basis": "No suitable rights-cleared SaaS outcome model passed independent evaluation.", "action": "Use the schema and uploaded-data analysis tools for descriptive work; do not treat a profile-only score as a prediction."}]
     return [{"title": "Check data and customer context", "basis": f"The registered model returned {score:.1%} for the explicitly named task.", "action": "Review the underlying records and any missing inputs before using the result in research or planning."}]
 
 
@@ -400,7 +398,8 @@ def analyze_customer(industry_id: str, profile: dict[str, Any], task_id: str | N
     if invalid:
         return {**base, "status": "needs_correction", "explanation": "Correct or resolve the highlighted fields before analysis.", "warnings": checked["warnings"]}
     if task.engine == "unavailable" or (task.engine == "registered_model" and task.model_id is None):
-        return {**base, "status": "unavailable", "explanation": "The customer profile was validated, but no suitable real-world, rights-cleared customer-outcome dataset and model has passed independent evaluation for this task.", "warnings": list(task.warnings)}
+        return {**base, "status": "unavailable", "explanation": "This historical task is unavailable for prediction because its source rights and lineage remain unverified.", "warnings": list(task.warnings)}
+
     if checked["observed_fields"] < task.min_observed_fields:
         return {**base, "status": "insufficient_information", "explanation": f"Only {checked['observed_fields']} usable fields were supplied; at least {task.min_observed_fields} are required for this research model.", "warnings": list(task.warnings)}
 
@@ -749,14 +748,47 @@ def analyze_dataset(industry_id: str, csv_text: str, mapping: dict[str, Any], qu
         facts["distribution"] = chart
         intent = "column_distribution"
         explanation = f"Computed the distribution of {column} from {facts['rows']:,} uploaded rows. Missing values are shown separately."
-    elif re.search(r"\b(?:association|associated|correlat|feature.*strong|strong.*feature)\b", text) and target in columns:
+    elif task.output_kind == "regression" and re.search(r"\b(?:associations?|associated|correlations?|correlated|correlate|feature.*strong|strong.*feature)\b", text) and target in columns:
+        numeric_target = pd.to_numeric(frame[target], errors="coerce")
+        correlations = []
+        for column in frame.columns:
+            if column == target:
+                continue
+            values = pd.to_numeric(frame[column], errors="coerce")
+            pair = pd.concat([values, numeric_target], axis=1).dropna()
+            if len(pair) >= 3 and pair.iloc[:, 0].nunique() > 1 and pair.iloc[:, 1].nunique() > 1:
+                value = float(pair.iloc[:, 0].corr(pair.iloc[:, 1]))
+                if math.isfinite(value):
+                    correlations.append({"label": str(column), "value": value})
+        correlations.sort(key=lambda item: abs(item["value"]), reverse=True)
+        facts["numeric_correlations"] = correlations[:20]
+        chart = {"type": "correlation_bar", "label": f"Pearson correlation with {target}", "bars": correlations[:20]}
+        intent = "numeric_correlation"
+        explanation = "Computed pairwise Pearson correlations for numeric columns. Correlation does not establish causation."
+    elif re.search(r"\b(?:associations?|associated|correlations?|correlated|correlate|feature.*strong|strong.*feature)\b", text) and target in columns:
         facts["target_column"] = target
         facts["target_summary"] = _target_summary(frame[target], positive_value)
         facts["associations"] = _association_summary(frame, target, positive_value)
         intent = "feature_association"
         chart = {"type": "association_bar", "label": "Descriptive feature associations", "bars": [{"label": item["feature"], "value": item["association_strength"]} for item in facts["associations"]]}
         explanation = "Computed descriptive associations against the selected target. The values show patterns in this file, not causes."
-    elif re.search(r"\b(?:compare|segment|group|highest|lowest|biggest retention|retention problem|churn|repeat purchase|renewal|cancellation)\b", text):
+    elif task.output_kind == "regression" and re.search(r"\b(?:compare|segments?|groups?|average|mean|revenue|outcome rate|percentage|percent)\b", text):
+        if target not in columns:
+            return {"status": "cannot_answer", "facts": facts, "chart": None, "caveats": caveats,
+                    "explanation": "Map the observed revenue column to summarize its values."}
+        numeric = pd.to_numeric(frame[target], errors="coerce")
+        if not numeric.notna().any():
+            return {"status": "cannot_answer", "facts": facts, "chart": None, "caveats": caveats,
+                    "explanation": "The mapped revenue column has no numeric values."}
+        facts["observed_revenue"] = {"column": target, "count": int(numeric.count()), "mean": float(numeric.mean()), "unit": "GBP"}
+        if group in columns:
+            grouped = pd.DataFrame({"group": frame[group], "value": numeric}).dropna().groupby("group")["value"].agg(["mean", "count"]).sort_values("mean", ascending=False).head(20)
+            bars = [{"label": str(index), "value": float(row["mean"]), "count": int(row["count"])} for index, row in grouped.iterrows()]
+            facts["group_comparison"] = bars
+            chart = {"type": "group_mean_bar", "label": f"Mean observed revenue by {group} (GBP)", "bars": bars}
+        intent = "revenue_summary"
+        explanation = f"The mean observed 90-day revenue in {target} is £{numeric.mean():,.2f} across {numeric.count():,} numeric rows. This is observed revenue, not lifetime value."
+    elif re.search(r"\b(?:compare|segments?|groups?|highest|lowest|biggest retention|retention problem|churn|repeat purchase|renewal|cancellation|percentage|percent|outcome rate|target outcome)\b", text):
         if target not in columns:
             intent = "target_not_mapped"
             explanation = "Map the dataset's churn, adoption, renewal, or repeat-purchase target first. I cannot infer a model target from the question alone."
@@ -826,7 +858,6 @@ def route_analysis_request(description: str) -> dict[str, Any]:
         "telecommunications": r"\b(?:telecom|telecommunications|carrier|mobile provider|phone plan|calls|sms)\b",
         "banking": r"\b(?:bank|banking|financial services|credit card|deposits?|cardholder)\b",
         "retail": r"\b(?:retail|e-commerce|ecommerce|shopping|purchase|orders?|store)\b",
-        "saas": r"\b(?:saas|software as a service|subscription software|workspace seats)\b",
     }
     matched = [key for key, pattern in industries.items() if re.search(pattern, text)]
     candidates: list[dict[str, str]] = []
@@ -836,7 +867,9 @@ def route_analysis_request(description: str) -> dict[str, Any]:
         elif industry == "banking":
             if re.search(r"\b(?:deposit|campaign|uptake|adoption)\b", text):
                 candidates.append({"industry": industry, "task_id": "term_deposit_adoption"})
-            if re.search(r"\b(?:attrition|attrited|churn|cancel|cancellation|leaving)\b", text):
+            if re.search(r"\b(?:attrition|attrited|churn|cancel|cancellation|leaving)\b", text) or (
+                re.search(r"\b(?:credit card|cardholder)\b", text) and not candidates
+            ):
                 candidates.append({"industry": industry, "task_id": "credit_card_attrition"})
             if not any(item["industry"] == industry for item in candidates):
                 candidates.extend([{"industry": industry, "task_id": task} for task in ("credit_card_attrition", "term_deposit_adoption")])
@@ -847,8 +880,6 @@ def route_analysis_request(description: str) -> dict[str, Any]:
                 candidates.append({"industry": industry, "task_id": "repeat_purchase_90d"})
             if not any(item["industry"] == industry for item in candidates):
                 candidates.extend([{"industry": industry, "task_id": task} for task in ("repeat_purchase_90d", "revenue_forecast_90d")])
-        else:
-            candidates.append({"industry": industry, "task_id": "subscription_churn"})
     lifetime = bool(re.search(r"\b(?:ltv|lifetime value)\b", text))
     return {
         "status": "suggested" if len(candidates) == 1 else "clarify",
@@ -975,6 +1006,52 @@ def dataset_followup(
     return answer
 
 
+def predict_dataset(industry_id: str, csv_text: str, mapping: dict[str, Any], task_id: str | None) -> dict[str, Any]:
+    """Score compatible rows in one model batch. Individual explanations are requested separately."""
+    task = get_analysis_task(industry_id, task_id)
+    if task.engine != "registered_model" or not task.model_id:
+        raise ValueError("This historical task has no available prediction model.")
+    frame, fingerprint = _read_csv(csv_text)
+    if len(frame) > 1000:
+        raise ValueError("Customer predictions support up to 1,000 rows at a time.")
+    attributes = mapping.get("attributes", {}) if isinstance(mapping, dict) else {}
+    fields = {field.key for field in task.fields}
+    if not isinstance(attributes, dict) or not set(attributes).issubset(fields):
+        raise ValueError("Map only fields belonging to the selected task.")
+    if not all(isinstance(col, str) and col in frame.columns for col in attributes.values()):
+        raise ValueError("Choose columns present in the dataset.")
+    if len(set(attributes.values())) != len(attributes) or mapping.get("target") in attributes.values():
+        raise ValueError("Each model field needs a distinct feature column separate from the outcome.")
+    if len(attributes) < task.min_observed_fields:
+        raise ValueError(f"Map at least {task.min_observed_fields} model fields before scoring.")
+    profiles, row_numbers, skipped = [], [], 0
+    for index, row in frame.iterrows():
+        raw = {key: None if pd.isna(row[col]) else row[col] for key, col in attributes.items()}
+        checked = validate_profile(industry_id, raw, task.id)
+        if checked["observed_fields"] < task.min_observed_fields or any(
+            field["status"] in {"invalid", "contradictory"} for field in checked["fields"]
+        ):
+            skipped += 1
+            continue
+        profiles.append(checked["profile"])
+        row_numbers.append(int(index) + 1)
+    if not profiles:
+        raise ValueError("No rows have enough valid mapped model fields.")
+    model, metadata = _load_model_bundle(task.model_id)
+    feature_names = list(metadata["feature_definitions"])
+    data = pd.DataFrame([{key: profile.get(key, {}).get("value") for key in feature_names} for profile in profiles],
+                        columns=feature_names).replace({None: np.nan})
+    if task.output_kind == "regression":
+        scores = np.maximum(0, model.predict(data)).astype(float)
+    else:
+        scores = model.predict_proba(data)[:, 1].astype(float)
+    rows = [{"row": number, "value": float(score), "profile": profile}
+            for number, score, profile in zip(row_numbers, scores, profiles)]
+    return {"rows": rows, "skipped": skipped, "unit": "GBP" if task.output_kind == "regression" else "probability",
+            "dataset_fingerprint": fingerprint, "model_id": task.model_id,
+            "note": "Rows with invalid or insufficient fields are skipped. Missing inputs use the model's fitted preprocessing."}
+
+
 def handle_intelligence(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError("Request body must be an object.")
@@ -999,6 +1076,8 @@ def handle_intelligence(payload: dict[str, Any]) -> dict[str, Any]:
         return customer_followup(industry_id, payload.get("profile", {}), payload.get("question", ""), task_id, payload.get("history"))
     if action == "dataset_profile":
         return profile_dataset(industry_id, payload.get("csv", ""), task_id)
+    if action == "dataset_predict":
+        return predict_dataset(industry_id, payload.get("csv", ""), payload.get("mapping", {}), task_id)
     if action == "dataset_query":
         return dataset_followup(industry_id, payload.get("csv", ""), payload.get("mapping", {}), payload.get("question", ""), task_id, payload.get("history"))
     raise ValueError("Choose a supported analysis operation.")
