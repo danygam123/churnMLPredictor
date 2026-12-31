@@ -216,8 +216,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cr-panel-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: 1px solid var(--line); padding: var(--space-2) 0; margin-bottom: var(--space-2); }
 .cr-panel-tabs button, .cr-tool-list button { background: #e6eff2; border: 1px solid var(--line); border-radius: 8px; padding: var(--space-1); font-size: var(--type-label); font-weight: 700; }
 .cr-panel-tabs button.active { background: #d0eae5; color: #085c54; border-color: #a8cfc6; }
-.cr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); margin: var(--space-2) 0; }
+.cr-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); margin: var(--space-2) 0; }
 .cr-stats div { padding: var(--space-2); }
+.cr-stats div:not(:first-child) { padding: var(--space-1); }
 .cr-stats div:first-child {
   grid-column: 1 / -1; background: linear-gradient(125deg, #d6eee9, #f4fbfc);
   border-color: #aacfc7; box-shadow: 0 8px 24px #24605214, inset 0 1px #fff;
@@ -246,9 +247,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 @media (max-width: 800px) {
   .cr-app { background: var(--paper); }
-  .cr-sidebar { position: fixed; left: 0; top: 0; bottom: 0; height: 100dvh; transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility .2s; z-index: 8; }
+  .cr-sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(240px, 80vw); height: 100dvh; transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility .2s; z-index: 8; }
   .cr-sidebar.is-open { transform: translateX(0); visibility: visible; }
-  .cr-scrim { display: block; position: fixed; inset: 0; border: 0; background: #08182788; z-index: 7; }
+  .cr-scrim { display: block; position: fixed; inset: 0 0 0 min(240px, 80vw); border: 0; background: #08182788; z-index: 7; }
   .cr-mobile-menu { display: grid; place-items: center; background: transparent; border: 0; padding: var(--space-1); }
   .cr-top { padding: 0 var(--space-2); }
   .cr-hero-inner, .cr-landing-content { padding: var(--space-3) var(--space-2); }
