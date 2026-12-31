@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from ml.predict import ChurnPredictor
+from legacy_v2 import CHAMPION_AVAILABLE, REASON
 from ml.preprocessing import INPUT_FEATURES
 from ml.risk_intelligence import (
     RiskThresholds,
@@ -35,6 +36,7 @@ def _customer(offset=0):
     }
 
 
+@pytest.mark.skipif(not CHAMPION_AVAILABLE, reason=REASON)
 def test_risk_thresholds_use_validation_anchors_and_separate_bands():
     thresholds = RiskThresholds(medium_threshold=0.08, high_threshold=0.50)
     metadata_thresholds = RiskThresholds.from_metadata({"optimal_threshold": 0.08, "default_threshold": 0.50})
@@ -55,6 +57,7 @@ def test_risk_thresholds_use_validation_anchors_and_separate_bands():
     assert predictor.optimal_threshold == pytest.approx(0.0772727273)
 
 
+@pytest.mark.skipif(not CHAMPION_AVAILABLE, reason=REASON)
 def test_portfolio_scores_labels_missing_and_invalid_inputs_consistently():
     predictor = ChurnPredictor()
     rows = []
@@ -95,6 +98,7 @@ def test_portfolio_scores_labels_missing_and_invalid_inputs_consistently():
     assert explanation["risk_category"] == scored.iloc[1]["Risk_Category"]
 
 
+@pytest.mark.skipif(not CHAMPION_AVAILABLE, reason=REASON)
 def test_upload_schema_and_observed_labels_have_actionable_errors():
     predictor = ChurnPredictor()
     with pytest.raises(ValueError, match="missing required model input columns"):
@@ -123,6 +127,7 @@ def test_usage_charge_proxy_and_observed_group_rates():
     assert choose_dimension_column(customers, ("plan",)) == "Plan"
 
 
+@pytest.mark.skipif(not CHAMPION_AVAILABLE, reason=REASON)
 def test_portfolio_without_observed_labels_does_not_invent_observed_rate():
     predictor = ChurnPredictor()
     result = analyze_portfolio(pd.DataFrame([_customer(0), _customer(1)]), predictor)

@@ -42,6 +42,7 @@ Local feature contributions use approximate interventional Shapley values agains
 - TypeScript and the Next.js production build passed.
 - Six Chromium journeys passed, including desktop, mobile, sample workflows, CSV import, scoring, and explanations.
 - Four UCI models were rebuilt in a temporary directory. Candidate selection and numeric metrics matched for all four. Two serialized artifact hashes matched exactly and two differed across environments.
+- A further selected Python run passed 47 tests, with 53 historical tests skipped and 10 deselected. The withdrawn V2 champion and sample are required by those historical tests. Their exclusions are recorded in the test setup. Current V4 model and workspace coverage remains active.
 
 The requested security and dependency verification was not completed. The local results do not establish that the full requested verification gate passed.
 

@@ -7,6 +7,9 @@ import pytest
 from ml.explain import ChurnExplainer
 from ml.predict import ChurnPredictor
 from ml.preprocessing import INPUT_FEATURES, CustomerDataValidator
+from legacy_v2 import CHAMPION_AVAILABLE, REASON
+
+pytestmark = pytest.mark.skipif(not CHAMPION_AVAILABLE, reason=REASON)
 
 
 def _sample(offset=0):

@@ -9,10 +9,13 @@ import pytest
 from ml.predict import ChurnPredictor
 from ml.preprocessing import INPUT_FEATURES
 from ml.simulation import simulate_scenario
+from legacy_v2 import CHAMPION_AVAILABLE, REASON
 
 
 @pytest.fixture(scope="module")
 def predictor():
+    if not CHAMPION_AVAILABLE:
+        pytest.skip(REASON)
     return ChurnPredictor()
 
 

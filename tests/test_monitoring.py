@@ -15,7 +15,10 @@ from ml.preprocessing import INPUT_FEATURES
 
 
 def _reference() -> pd.DataFrame:
-    return pd.read_csv(APP_DIR / "public" / "sample_customers.csv")
+    path = APP_DIR / "public" / "sample_customers.csv"
+    if not path.is_file():
+        pytest.skip("Historical V2 sample is withdrawn from V4 pending provenance verification.")
+    return pd.read_csv(path)
 
 
 def _scored_rows(frame: pd.DataFrame) -> list[dict]:

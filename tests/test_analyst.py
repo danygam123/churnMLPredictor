@@ -15,6 +15,7 @@ from ml import analyst
 from ml.predict import ChurnPredictor
 from ml.preprocessing import INPUT_FEATURES
 from ml.risk_intelligence import PortfolioResult, RiskThresholds, analyze_portfolio, churn_rate_by_group, portfolio_summary
+from legacy_v2 import CHAMPION_AVAILABLE, REASON
 
 
 def _customer(offset=0):
@@ -37,6 +38,8 @@ def _customer(offset=0):
 
 @pytest.fixture(scope="module")
 def predictor():
+    if not CHAMPION_AVAILABLE:
+        pytest.skip(REASON)
     return ChurnPredictor()
 
 
